@@ -1,0 +1,63 @@
+name: MYPCL macOS ARM64
+
+"on":
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/mypcl-tauri-build.yml'
+      - 'MYPCL/dev/mypcl-tauri/**'
+      - '!MYPCL/dev/mypcl-tauri/node_modules/**'
+      - '!MYPCL/dev/mypcl-tauri/dist/**'
+      - '!MYPCL/dev/mypcl-tauri/src-tauri/target/**'
+
+jobs:
+  build-macos:
+    runs-on: macos-15
+    defaults:
+      run:
+        shell: bash
+        working-directory: MYPCL/dev/mypcl-tauri
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check runner architecture
+        run: test "$(uname -m)" = arm64
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: MYPCL/dev/mypcl-tauri/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Generate macOS icon
+        run: |
+          npm run tauri -- icon src-tauri/icons/icon.png --output "$RUNNER_TEMP/mypcl-icons"
+          cp "$RUNNER_TEMP/mypcl-icons/icon.icns" src-tauri/icons/icon.icns
+
+      - name: Build ARM64 DMG
+        run: >-
+          npm run tauri -- build --ci --target aarch64-apple-darwin --bundles dmg
+          --config '{"bundle":{"icon":["icons/icon.icns","icons/icon.png"]}}'
+
+      - name: Collect DMG
+        run: |
+          shopt -s nullglob
+          files=(src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "Expected exactly one DMG, found ${#files[@]}" >&2
+            exit 1
+          fi
+          cp "${files[0]}" "$RUNNER_TEMP/MYPCL_aarch64.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MYPCL-macOS-arm64
+          path: ${{ runner.temp }}/MYPCL_aarch64.dmg
+          if-no-files-found: error

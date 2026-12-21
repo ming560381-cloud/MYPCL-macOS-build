@@ -1,0 +1,662 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { FolderOpen, RefreshCw, Trash2, Upload, Sparkles } from 'lucide-vue-next';
+import type { AccentPreset, SystemMemoryInfo, ThemeMode } from '@shared/types';
+import {
+  getSelectedInstance,
+  notify,
+  refreshInstances,
+  refreshOfflineSkin,
+  setSnowEnabled,
+  store,
+  updateConfig,
+} from '../store';
+
+const presets: Array<{ id: AccentPreset; name: string; swatch: string }> = [
+  { id: 'ice-blue', name: '冰川蓝', swatch: '#2585F5' },
+  { id: 'cyan', name: '晴空青', swatch: '#0EA5CC' },
+  { id: 'emerald', name: '翠微绿', swatch: '#10B981' },
+  { id: 'indigo', name: '星夜靛', swatch: '#5668F2' },
+  { id: 'coral', name: '珊瑚红', swatch: '#EE625C' },
+  { id: 'amber', name: '琥珀金', swatch: '#EA9418' },
+];
+
+const relayText = ref((store.config?.easytierRelays ?? []).join('\n'));
+const memInfo = ref<SystemMemoryInfo>({
+  totalMb: store.totalMemoryMb || 16384,
+  usedMb: Math.round((store.totalMemoryMb || 16384) * 0.45),
+  availableMb: Math.round((store.totalMemoryMb || 16384) * 0.55),
+});
+let memTimer: number | null = null;
+
+async function refreshMemInfo() {
+  try {
+    memInfo.value = await window.mypcl.minecraft.getMemoryInfo();
+  } catch {
+    // keep previous reading
+  }
+}
+
+const memoryMode = computed<'auto' | 'custom'>({
+  get: () => (store.config?.memoryMode === 'custom' ? 'custom' : 'auto'),
+  set: (v) => void updateConfig({ memoryMode: v }),
+});
+
+const memoryOptimize = computed<boolean>({
+  get: () => Boolean(store.config?.memoryOptimize),
+  set: (v) => void updateConfig({ memoryOptimize: v }),
+});
+
+const maxRamGb = computed({
+  get: () => Number(((store.config?.maxMemoryMb ?? 4096) / 1024).toFixed(1)),
+  set: (v: number) => void updateConfig({ maxMemoryMb: Math.round(v * 1024) }),
+});
+const maxAllowedGb = computed(() => Math.max(4, Math.floor(memInfo.value.totalMb / 1024) - 1));
+
+const autoMemoryMb = computed(() => {
+  const rec = Math.floor((memInfo.value.availableMb * 0.65) / 256) * 256;
+  return Math.max(1024, Math.min(8192, rec));
+});
+
+const effectiveMemoryMb = computed(() =>
+  memoryMode.value === 'custom' ? store.config?.maxMemoryMb ?? 4096 : autoMemoryMb.value
+);
+
+const usedPct = computed(() => {
+  const total = Math.max(1, memInfo.value.totalMb);
+  return Math.min(100, (memInfo.value.usedMb / total) * 100);
+});
+
+const allocPct = computed(() => {
+  const total = Math.max(1, memInfo.value.totalMb);
+  return Math.min(100 - usedPct.value, (effectiveMemoryMb.value / total) * 100);
+});
+
+function formatGb(mb: number): string {
+  return `${(mb / 1024).toFixed(1)} GB`;
+}
+
+const offlineAccount = computed(
+  () =>
+    store.accounts.find(
+      (a) => a.id === store.config?.selectedAccountId && a.type === 'offline'
+    ) ?? store.accounts.find((a) => a.type === 'offline') ?? null
+);
+const skinModel = ref<'default' | 'slim'>('default');
+const skinExists = ref(false);
+const skinBusy = ref(false);
+
+async function loadOfflineSkinMeta() {
+  if (!offlineAccount.value) {
+    skinExists.value = false;
+    await refreshOfflineSkin('');
+    return;
+  }
+  try {
+    const info = await window.mypcl.skin.getOffline(offlineAccount.value.username);
+    skinExists.value = info.exists;
+    skinModel.value = info.model === 'slim' ? 'slim' : 'default';
+    await refreshOfflineSkin(offlineAccount.value.username);
+  } catch {
+    skinExists.value = false;
+  }
+}
+
+async function pickAndUploadSkin() {
+  const user = offlineAccount.value?.username;
+  if (!user) {
+    notify('请先在「启动」页创建一个离线账号', 'warning');
+    return;
+  }
+  const png = await window.mypcl.window.pickFile([
+    { name: 'Minecraft 皮肤文件', extensions: ['png'] },
+  ]);
+  if (!png) return;
+  skinBusy.value = true;
+  try {
+    const info = await window.mypcl.skin.setOffline(user, png, skinModel.value);
+    skinExists.value = info.exists;
+    await refreshOfflineSkin(user);
+    notify(`已为离线账号「${user}」保存自定义皮肤`, 'success');
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || '上传皮肤失败', 'error');
+  } finally {
+    skinBusy.value = false;
+  }
+}
+
+async function changeSkinModel(model: 'default' | 'slim') {
+  skinModel.value = model;
+  store.offlineSkinModel = model;
+  if (!offlineAccount.value || !skinExists.value) return;
+  try {
+    await window.mypcl.skin.setModel(offlineAccount.value.username, model);
+    notify(`已切换为${model === 'slim' ? '纤细（Alex）' : '经典粗臂（Steve）'}模型`, 'success');
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || '更新皮肤模型失败', 'error');
+  }
+}
+
+async function clearOfflineSkin() {
+  if (!offlineAccount.value) return;
+  await window.mypcl.skin.clearOffline(offlineAccount.value.username);
+  skinExists.value = false;
+  await refreshOfflineSkin('');
+  notify('已清除离线自定义皮肤', 'info');
+}
+
+async function setupCslForCurrentInstance() {
+  const inst = getSelectedInstance();
+  const user = offlineAccount.value?.username;
+  if (!user) {
+    notify('请先创建一个离线账号', 'warning');
+    return;
+  }
+  if (!inst) {
+    notify('请先在「下载」页安装一个 Fabric / Forge / NeoForge 实例', 'warning');
+    return;
+  }
+  if (inst.loaderType === 'vanilla' || inst.loaderType === 'unknown') {
+    notify('CustomSkinLoader 需要 Fabric / Forge / NeoForge 实例，纯净原版无法加载模组。', 'warning');
+    return;
+  }
+  skinBusy.value = true;
+  try {
+    const res = await window.mypcl.skin.setupCustomSkinLoader({
+      instanceId: inst.id,
+      mcVersion: inst.minecraftVersion,
+      loader: inst.loaderType,
+      username: user,
+    });
+    notify(res.message, 'success');
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || '配置 CustomSkinLoader 失败', 'error');
+  } finally {
+    skinBusy.value = false;
+  }
+}
+
+onMounted(() => {
+  void refreshMemInfo();
+  void loadOfflineSkinMeta();
+  memTimer = window.setInterval(() => void refreshMemInfo(), 2500);
+});
+
+onBeforeUnmount(() => {
+  if (memTimer !== null) window.clearInterval(memTimer);
+});
+
+async function pickGameDir() {
+  const dir = await window.mypcl.window.pickDirectory(store.config?.gameDir);
+  if (!dir) return;
+  await updateConfig({ gameDir: dir });
+  await refreshInstances();
+  notify('已更新游戏目录', 'success');
+}
+
+async function pickJava() {
+  const file = await window.mypcl.window.pickFile(
+    store.platform === 'win32' ? [{ name: 'Java', extensions: ['exe'] }] : undefined
+  );
+  if (!file) return;
+  await updateConfig({ javaPath: file });
+  notify('已更新 Java 路径', 'success');
+}
+
+function openLink(url: string) {
+  void window.mypcl.window.openExternal(url);
+}
+
+async function rescanJava() {
+  store.javas = await window.mypcl.minecraft.detectJava();
+  notify(`共检测到 ${store.javas.length} 个 Java 环境`, 'info');
+}
+
+const downloadingJavaMajor = ref<number | null>(null);
+const managedJavaMajors = [
+  { major: 8, hint: '1.16.5 及以前' },
+  { major: 17, hint: '1.17 ~ 1.20.4' },
+  { major: 21, hint: '1.20.5 ~ 1.21.x' },
+  { major: 25, hint: '26.x 及以后' },
+];
+
+function findInstalledJava(major: number) {
+  return store.javas.find((j) => j.major === major) ?? null;
+}
+
+async function handleDownloadJava(major: number) {
+  downloadingJavaMajor.value = major;
+  try {
+    const installed = await window.mypcl.minecraft.downloadJava(major);
+    store.javas = await window.mypcl.minecraft.detectJava();
+    notify(`Java ${major}（${installed.version}）已就绪`, 'success');
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || `下载 Java ${major} 失败`, 'error');
+  } finally {
+    downloadingJavaMajor.value = null;
+  }
+}
+
+async function saveRelays() {
+  const list = relayText.value
+    .split(/\r?\n/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  await updateConfig({ easytierRelays: list });
+  notify('已保存 EasyTier 节点列表', 'success');
+}
+</script>
+
+<template>
+  <div class="flex h-full flex-col gap-4 overflow-y-auto pr-1">
+    <!-- Appearance -->
+    <div class="glass-card p-5 space-y-4">
+      <h3 class="text-sm font-bold">外观与主题</h3>
+      <div class="flex items-center justify-between">
+        <span class="text-xs opacity-75">配色模式</span>
+        <div class="inline-flex rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
+          <button
+            v-for="m in ([
+              { id: 'light', label: '浅色' },
+              { id: 'dark', label: '深色' },
+              { id: 'system', label: '跟随系统' },
+            ] as Array<{ id: ThemeMode; label: string }>)"
+            :key="m.id"
+            type="button"
+            class="rounded-lg px-3 py-1 transition"
+            :class="store.config?.themeMode === m.id ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
+            @click="updateConfig({ themeMode: m.id })"
+          >
+            {{ m.label }}
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span class="text-xs opacity-75">主题强调色</span>
+        <div class="flex items-center gap-2">
+          <button
+            v-for="p in presets"
+            :key="p.id"
+            type="button"
+            class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition"
+            :class="
+              store.config?.accentPreset === p.id
+                ? 'border-accent bg-accent/10 font-medium'
+                : 'border-transparent bg-slate-500/5 opacity-75 hover:opacity-100'
+            "
+            @click="updateConfig({ accentPreset: p.id })"
+          >
+            <span class="h-3 w-3 rounded-full" :style="{ background: p.swatch }" />
+            {{ p.name }}
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-6">
+        <span class="text-xs opacity-75 whitespace-nowrap">卡片不透明度</span>
+        <input
+          type="range"
+          min="0.65"
+          max="1"
+          step="0.01"
+          class="flex-1 accent-accent"
+          :value="store.config?.glassOpacity ?? 0.88"
+          @input="(e) => updateConfig({ glassOpacity: Number((e.target as HTMLInputElement).value) })"
+        />
+        <span class="w-10 text-right font-mono text-xs opacity-75">
+          {{ Math.round((store.config?.glassOpacity ?? 0.88) * 100) }}%
+        </span>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <div>
+          <div class="text-xs opacity-75">圣诞飘雪特效</div>
+          <div class="text-[11px] opacity-50">顶部积雪边缘与背景轻盈落雪</div>
+        </div>
+        <button
+          type="button"
+          class="relative h-6 w-11 rounded-full transition-colors duration-200"
+          :class="store.snowEnabled ? 'bg-accent' : 'bg-slate-400/35'"
+          @click="setSnowEnabled(!store.snowEnabled)"
+        >
+          <span
+            class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200"
+            :class="store.snowEnabled ? 'translate-x-5' : 'translate-x-0'"
+          />
+        </button>
+      </div>
+    </div>
+
+    <!-- Game & Java -->
+    <div class="glass-card p-5 space-y-4">
+      <h3 class="text-sm font-bold">游戏与运行环境</h3>
+
+      <div class="grid grid-cols-[110px_1fr_auto] items-center gap-3">
+        <span class="text-xs opacity-75">游戏目录</span>
+        <input :value="store.config?.gameDir" readonly class="input-field font-mono text-xs" />
+        <button type="button" class="btn-secondary px-3 py-2 text-xs" @click="pickGameDir">
+          <FolderOpen class="h-3.5 w-3.5" />选择
+        </button>
+      </div>
+
+      <div class="grid grid-cols-[110px_1fr_auto_auto] items-center gap-2.5">
+        <span class="text-xs opacity-75">Java 路径</span>
+        <select
+          :value="store.config?.javaPath || ''"
+          class="input-field font-mono text-xs"
+          @change="(e) => updateConfig({ javaPath: (e.target as HTMLSelectElement).value })"
+        >
+          <option value="">自动选择推荐 Java</option>
+          <option v-for="j in store.javas" :key="j.path" :value="j.path">
+            Java {{ j.major }} ({{ j.version }}) - {{ j.path }}
+          </option>
+        </select>
+        <button type="button" class="btn-secondary px-3 py-2 text-xs" @click="pickJava">浏览</button>
+        <button type="button" class="btn-secondary p-2" @click="rescanJava">
+          <RefreshCw class="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      <!-- Java 8 / 17 / 21 / 25 一键管理 -->
+      <div class="grid grid-cols-4 gap-2.5 pt-1">
+        <div
+          v-for="item in managedJavaMajors"
+          :key="item.major"
+          class="flex flex-col justify-between rounded-xl border border-slate-500/12 bg-white/50 p-3 dark:bg-white/[0.03]"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold">Java {{ item.major }}</span>
+              <span
+                v-if="findInstalledJava(item.major)"
+                class="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+              >
+                已安装
+              </span>
+              <span
+                v-else
+                class="rounded-full bg-slate-500/15 px-1.5 py-0.5 text-[10px] opacity-65"
+              >
+                未安装
+              </span>
+            </div>
+            <div class="mt-0.5 text-[10.5px] opacity-55">{{ item.hint }}</div>
+          </div>
+          <div class="mt-2.5">
+            <div
+              v-if="findInstalledJava(item.major)"
+              class="truncate font-mono text-[10.5px] opacity-65"
+              :title="findInstalledJava(item.major)?.path"
+            >
+              {{ findInstalledJava(item.major)?.version }}
+            </div>
+            <button
+              v-else
+              type="button"
+              class="btn-secondary h-7 w-full rounded-lg text-[11px]"
+              :disabled="downloadingJavaMajor !== null"
+              @click="handleDownloadJava(item.major)"
+            >
+              {{ downloadingJavaMajor === item.major ? '下载中...' : '一键下载' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span class="text-xs opacity-75">下载镜像源</span>
+        <div class="inline-flex rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1 transition"
+            :class="store.config?.downloadMirror === 'bmclapi' ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
+            @click="updateConfig({ downloadMirror: 'bmclapi' })"
+          >
+            BMCLAPI（国内高速）
+          </button>
+          <button
+            type="button"
+            class="rounded-lg px-3 py-1 transition"
+            :class="store.config?.downloadMirror === 'official' ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
+            @click="updateConfig({ downloadMirror: 'official' })"
+          >
+            Mojang 官方源
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 游戏内存（实时自适应调控） -->
+    <div class="glass-card p-5 space-y-4">
+      <h3 class="text-sm font-bold text-accent">游戏内存</h3>
+
+      <div class="space-y-3 text-[13.5px]">
+        <label class="flex cursor-pointer items-center gap-2.5">
+          <input
+            v-model="memoryMode"
+            type="radio"
+            value="auto"
+            class="h-4 w-4 accent-accent"
+          />
+          <span>自动配置</span>
+          <span class="text-xs opacity-55">
+            （根据当前可用内存动态分配，当前预计 {{ formatGb(autoMemoryMb) }}）
+          </span>
+        </label>
+
+        <div class="flex items-center gap-4">
+          <label class="flex shrink-0 cursor-pointer items-center gap-2.5">
+            <input
+              v-model="memoryMode"
+              type="radio"
+              value="custom"
+              class="h-4 w-4 accent-accent"
+            />
+            <span>自定义</span>
+          </label>
+          <input
+            v-model.number="maxRamGb"
+            type="range"
+            min="0.5"
+            :max="maxAllowedGb"
+            step="0.5"
+            :disabled="memoryMode !== 'custom'"
+            class="flex-1 accent-accent disabled:opacity-40"
+          />
+          <span class="w-16 text-right font-mono text-xs font-semibold opacity-75">
+            {{ maxRamGb.toFixed(1) }} GB
+          </span>
+        </div>
+
+        <label class="flex cursor-pointer items-center gap-2.5 pt-0.5">
+          <input
+            v-model="memoryOptimize"
+            type="checkbox"
+            class="h-4 w-4 rounded accent-accent"
+          />
+          <span>启动游戏前进行内存优化</span>
+        </label>
+      </div>
+
+      <!-- Segmented Live Memory Bar -->
+      <div class="pt-1 space-y-1.5">
+        <div class="flex items-end justify-between text-[12px]">
+          <div>
+            <div class="opacity-60">已使用内存</div>
+            <div class="mt-0.5 text-[15px] font-semibold tracking-tight">
+              {{ formatGb(memInfo.usedMb) }} / {{ formatGb(memInfo.totalMb) }}
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="opacity-60">游戏分配</div>
+            <div class="mt-0.5 text-[15px] font-semibold text-accent">
+              {{ formatGb(effectiveMemoryMb) }}
+            </div>
+          </div>
+        </div>
+        <div class="flex h-2 w-full overflow-hidden rounded-full bg-slate-500/15">
+          <div
+            class="h-full bg-accent transition-all duration-500"
+            :style="{ width: `${usedPct}%` }"
+          />
+          <div
+            class="h-full transition-all duration-500"
+            :style="{
+              width: `${allocPct}%`,
+              background: 'rgb(var(--accent-soft-rgb) / 0.55)',
+            }"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- 离线皮肤（CustomSkinLoader） -->
+    <div class="glass-card p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-accent">离线皮肤（CustomSkinLoader）</h3>
+          <p class="mt-0.5 text-[11px] opacity-55">
+            上传 PNG 皮肤并自动同步到已配置 CustomSkinLoader 的加载器实例，启动页头像同步更新。
+          </p>
+        </div>
+        <span
+          v-if="offlineAccount"
+          class="rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-medium text-accent"
+        >
+          {{ offlineAccount.username }}
+        </span>
+      </div>
+
+      <div class="flex items-center gap-5">
+        <!-- Crisp Pixelated Head Preview -->
+        <div
+          class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-500/15 bg-white/50 shadow-sm dark:bg-black/25"
+        >
+          <img
+            v-if="store.offlineSkinDataUrl"
+            :src="store.offlineSkinDataUrl"
+            alt="离线皮肤预览"
+            class="h-full w-full object-cover"
+            style="image-rendering: pixelated"
+          />
+          <svg v-else viewBox="0 0 8 8" class="h-full w-full opacity-85" shape-rendering="crispEdges">
+            <rect width="8" height="8" fill="#f3d4be" />
+            <rect x="0" y="0" width="8" height="2" fill="#e58742" />
+            <rect x="0" y="2" width="3" height="1" fill="#e58742" />
+            <rect x="1" y="4" width="1" height="1" fill="#f8fafc" />
+            <rect x="2" y="4" width="1" height="1" fill="#3a7d3a" />
+            <rect x="5" y="4" width="1" height="1" fill="#3a7d3a" />
+            <rect x="6" y="4" width="1" height="1" fill="#f8fafc" />
+            <rect x="3" y="6" width="2" height="1" fill="#e6b09a" />
+          </svg>
+        </div>
+
+        <div class="flex-1 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              class="btn-primary h-8 px-3.5 text-xs"
+              :disabled="skinBusy || !offlineAccount"
+              @click="pickAndUploadSkin"
+            >
+              <Upload class="h-3.5 w-3.5" />
+              {{ skinExists ? '更换皮肤 PNG' : '选择 / 上传皮肤 (.png)' }}
+            </button>
+            <button
+              type="button"
+              class="btn-secondary h-8 px-3.5 text-xs"
+              :disabled="skinBusy || !offlineAccount"
+              @click="setupCslForCurrentInstance"
+            >
+              <Sparkles class="h-3.5 w-3.5" />
+              一键配置 CustomSkinLoader
+            </button>
+            <button
+              v-if="skinExists"
+              type="button"
+              class="btn-secondary h-8 px-2.5 text-xs text-rose-500 hover:border-rose-500/40"
+              title="清除皮肤"
+              @click="clearOfflineSkin"
+            >
+              <Trash2 class="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs">
+            <span class="opacity-65">手臂模型：</span>
+            <label class="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="radio"
+                name="csl-model"
+                :checked="skinModel === 'default'"
+                class="accent-accent"
+                @change="changeSkinModel('default')"
+              />
+              <span>经典粗臂（Steve）</span>
+            </label>
+            <label class="flex cursor-pointer items-center gap-1.5">
+              <input
+                type="radio"
+                name="csl-model"
+                :checked="skinModel === 'slim'"
+                class="accent-accent"
+                @change="changeSkinModel('slim')"
+              />
+              <span>纤细（Alex）</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-1.5 text-[11px] leading-relaxed opacity-65">
+        <div>
+          哪里找现成皮肤：去
+          <button
+            type="button"
+            class="text-accent hover:underline font-medium"
+            @click="openLink('https://namemc.com/minecraft-skins')"
+          >
+            NameMC
+          </button>、
+          <button
+            type="button"
+            class="text-accent hover:underline font-medium"
+            @click="openLink('https://littleskin.cn/')"
+          >
+            LittleSkin
+          </button>
+          或
+          <button
+            type="button"
+            class="text-accent hover:underline font-medium"
+            @click="openLink('https://www.minecraftskins.com/')"
+          >
+            MinecraftSkins
+          </button>
+          搜喜欢的角色，点下载得到 <code>.png</code> 后直接上传到 MYPCL 即可！
+        </div>
+        <div class="opacity-80">
+          皮肤保存在便携目录 <code>MYPCL\skins\</code>；点击「一键配置 CustomSkinLoader」会自动为当前选中的 Fabric / Forge / NeoForge 实例下载安装模组并写入本地皮肤配置（联机时双方均装有 CustomSkinLoader 可互相看见，纯净原版不支持加载该模组）。
+        </div>
+      </div>
+    </div>
+
+    <!-- EasyTier Relays -->
+    <div class="glass-card p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold">EasyTier 联机中继节点</h3>
+        <button type="button" class="btn-secondary px-3 py-1.5 text-xs" @click="saveRelays">保存节点</button>
+      </div>
+      <textarea
+        v-model="relayText"
+        rows="3"
+        class="input-field font-mono text-xs resize-none"
+        placeholder="每行一个节点地址，如 tcp://public.easytier.top:11010"
+      />
+      <div class="text-[11px] opacity-55">
+        支持填写自建 EasyTier 节点（与 macOS 好友保持一致即可极速直连）。
+      </div>
+    </div>
+  </div>
+</template>
