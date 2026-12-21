@@ -2318,13 +2318,14 @@ dependencies = [
 
 [[package]]
 name = "mypcl"
-version = "1.0.3"
+version = "1.0.4"
 dependencies = [
  "base64 0.22.1",
  "chrono",
  "dirs 5.0.1",
  "futures-util",
  "md5",
+ "minisign-verify",
  "rand 0.8.8",
  "regex",
  "reqwest 0.12.28",

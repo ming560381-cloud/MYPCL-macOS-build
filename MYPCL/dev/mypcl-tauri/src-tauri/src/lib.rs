@@ -6,6 +6,7 @@ pub mod models;
 pub mod mods;
 pub mod multiplayer;
 pub mod paths;
+pub mod portable_updater;
 pub mod realms;
 
 use auth::AuthStore;
@@ -71,6 +72,23 @@ fn app_get_bootstrap(state: State<'_, AppState>) -> AppBootstrapState {
 #[tauri::command]
 fn app_update_config(state: State<'_, AppState>, patch: LauncherConfigPatch) -> LauncherConfig {
     state.config_store.update(patch)
+}
+
+#[tauri::command]
+async fn app_check_portable_update(
+    app: AppHandle,
+) -> Result<portable_updater::PortableUpdateCheckResult, String> {
+    portable_updater::check_portable_update(&app).await
+}
+
+#[tauri::command]
+async fn app_install_portable_update(
+    state: State<'_, AppState>,
+    app: AppHandle,
+    url: String,
+    signature: String,
+) -> Result<(), String> {
+    portable_updater::install_portable_update(&app, &state.paths.data_dir, &url, &signature).await
 }
 
 #[tauri::command]
@@ -547,6 +565,8 @@ pub fn run() {
             app_get_bootstrap,
             app_update_config,
             app_open_path,
+            app_check_portable_update,
+            app_install_portable_update,
             auth_list_accounts,
             auth_add_offline,
             auth_remove_account,
