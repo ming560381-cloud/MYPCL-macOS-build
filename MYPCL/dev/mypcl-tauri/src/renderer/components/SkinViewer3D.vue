@@ -60,9 +60,13 @@ interface SkinParts {
   body: CubeFaces;
   jacket: CubeFaces;
   rightArm: CubeFaces;
+  rightSleeve: CubeFaces;
   leftArm: CubeFaces;
+  leftSleeve: CubeFaces;
   rightLeg: CubeFaces;
+  rightPants: CubeFaces;
   leftLeg: CubeFaces;
+  leftPants: CubeFaces;
   hasOverlay: boolean;
 }
 
@@ -194,14 +198,24 @@ function buildPartsFromSource(src: HTMLImageElement | HTMLCanvasElement, isLegac
     top: cropFace(src, 20, 16, 8, 4),
     bottom: cropFace(src, 28, 16, 8, 4),
   };
-  const jacket: CubeFaces = {
-    front: isLegacy ? '' : cropFace(src, 20, 36, 8, 12),
-    back: isLegacy ? '' : cropFace(src, 32, 36, 8, 12),
-    right: isLegacy ? '' : cropFace(src, 16, 36, 4, 12),
-    left: isLegacy ? '' : cropFace(src, 28, 36, 4, 12),
-    top: isLegacy ? '' : cropFace(src, 20, 32, 8, 4),
-    bottom: isLegacy ? '' : cropFace(src, 28, 32, 8, 4),
+  const emptyFaces: CubeFaces = {
+    front: '',
+    back: '',
+    left: '',
+    right: '',
+    top: '',
+    bottom: '',
   };
+  const jacket: CubeFaces = isLegacy
+    ? emptyFaces
+    : {
+        front: cropFace(src, 20, 36, 8, 12),
+        back: cropFace(src, 32, 36, 8, 12),
+        right: cropFace(src, 16, 36, 4, 12),
+        left: cropFace(src, 28, 36, 4, 12),
+        top: cropFace(src, 20, 32, 8, 4),
+        bottom: cropFace(src, 28, 32, 8, 4),
+      };
   const rightArm: CubeFaces = {
     front: cropFace(src, 44, 20, w, 12),
     back: cropFace(src, 44 + w + 4, 20, w, 12),
@@ -210,6 +224,16 @@ function buildPartsFromSource(src: HTMLImageElement | HTMLCanvasElement, isLegac
     top: cropFace(src, 44, 16, w, 4),
     bottom: cropFace(src, 44 + w, 16, w, 4),
   };
+  const rightSleeve: CubeFaces = isLegacy
+    ? emptyFaces
+    : {
+        front: cropFace(src, 44, 36, w, 12),
+        back: cropFace(src, 44 + w + 4, 36, w, 12),
+        right: cropFace(src, 40, 36, 4, 12),
+        left: cropFace(src, 44 + w, 36, 4, 12),
+        top: cropFace(src, 44, 32, w, 4),
+        bottom: cropFace(src, 44 + w, 32, w, 4),
+      };
   const leftArm: CubeFaces = isLegacy
     ? {
         front: cropFace(src, 44, 20, w, 12, true),
@@ -227,6 +251,16 @@ function buildPartsFromSource(src: HTMLImageElement | HTMLCanvasElement, isLegac
         top: cropFace(src, 36, 48, w, 4),
         bottom: cropFace(src, 36 + w, 48, w, 4),
       };
+  const leftSleeve: CubeFaces = isLegacy
+    ? emptyFaces
+    : {
+        front: cropFace(src, 52, 52, w, 12),
+        back: cropFace(src, 52 + w + 4, 52, w, 12),
+        right: cropFace(src, 48, 52, 4, 12),
+        left: cropFace(src, 52 + w, 52, 4, 12),
+        top: cropFace(src, 52, 48, w, 4),
+        bottom: cropFace(src, 52 + w, 48, w, 4),
+      };
   const rightLeg: CubeFaces = {
     front: cropFace(src, 4, 20, 4, 12),
     back: cropFace(src, 12, 20, 4, 12),
@@ -235,6 +269,16 @@ function buildPartsFromSource(src: HTMLImageElement | HTMLCanvasElement, isLegac
     top: cropFace(src, 4, 16, 4, 4),
     bottom: cropFace(src, 8, 16, 4, 4),
   };
+  const rightPants: CubeFaces = isLegacy
+    ? emptyFaces
+    : {
+        front: cropFace(src, 4, 36, 4, 12),
+        back: cropFace(src, 12, 36, 4, 12),
+        right: cropFace(src, 0, 36, 4, 12),
+        left: cropFace(src, 8, 36, 4, 12),
+        top: cropFace(src, 4, 32, 4, 4),
+        bottom: cropFace(src, 8, 32, 4, 4),
+      };
   const leftLeg: CubeFaces = isLegacy
     ? {
         front: cropFace(src, 4, 20, 4, 12, true),
@@ -252,6 +296,16 @@ function buildPartsFromSource(src: HTMLImageElement | HTMLCanvasElement, isLegac
         top: cropFace(src, 20, 48, 4, 4),
         bottom: cropFace(src, 24, 48, 4, 4),
       };
+  const leftPants: CubeFaces = isLegacy
+    ? emptyFaces
+    : {
+        front: cropFace(src, 4, 52, 4, 12),
+        back: cropFace(src, 12, 52, 4, 12),
+        right: cropFace(src, 0, 52, 4, 12),
+        left: cropFace(src, 8, 52, 4, 12),
+        top: cropFace(src, 4, 48, 4, 4),
+        bottom: cropFace(src, 8, 48, 4, 4),
+      };
 
   parts.value = {
     head,
@@ -259,9 +313,13 @@ function buildPartsFromSource(src: HTMLImageElement | HTMLCanvasElement, isLegac
     body,
     jacket,
     rightArm,
+    rightSleeve,
     leftArm,
+    leftSleeve,
     rightLeg,
+    rightPants,
     leftLeg,
+    leftPants,
     hasOverlay: !isLegacy,
   };
 }
@@ -516,7 +574,7 @@ onBeforeUnmount(() => {
           <div
             class="mc-part mc-overlay"
             :style="{
-              ...cubeStyle(8.8 * PX, 8.8 * PX, 8.8 * PX),
+              ...cubeStyle(9 * PX, 9 * PX, 9 * PX),
               transform: 'translate(-50%, -50%)',
             }"
           >
@@ -547,7 +605,7 @@ onBeforeUnmount(() => {
             v-if="parts.hasOverlay"
             class="mc-part mc-overlay"
             :style="{
-              ...cubeStyle(8.4 * PX, 12.4 * PX, 4.4 * PX),
+              ...cubeStyle(8.5 * PX, 12.5 * PX, 4.5 * PX),
               transform: 'translate(-50%, -50%)',
             }"
           >
@@ -574,6 +632,21 @@ onBeforeUnmount(() => {
           <div class="mc-face right" :style="{ backgroundImage: `url(${parts.rightArm.right})` }" />
           <div class="mc-face top" :style="{ backgroundImage: `url(${parts.rightArm.top})` }" />
           <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.rightArm.bottom})` }" />
+          <div
+            v-if="parts.hasOverlay"
+            class="mc-part mc-overlay"
+            :style="{
+              ...cubeStyle((armW + 0.5) * PX, 12.5 * PX, 4.5 * PX),
+              transform: 'translate(-50%, -50%)',
+            }"
+          >
+            <div class="mc-face front" :style="{ backgroundImage: `url(${parts.rightSleeve.front})` }" />
+            <div class="mc-face back" :style="{ backgroundImage: `url(${parts.rightSleeve.back})` }" />
+            <div class="mc-face left" :style="{ backgroundImage: `url(${parts.rightSleeve.left})` }" />
+            <div class="mc-face right" :style="{ backgroundImage: `url(${parts.rightSleeve.right})` }" />
+            <div class="mc-face top" :style="{ backgroundImage: `url(${parts.rightSleeve.top})` }" />
+            <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.rightSleeve.bottom})` }" />
+          </div>
         </div>
 
         <!-- Left Arm -->
@@ -590,6 +663,21 @@ onBeforeUnmount(() => {
           <div class="mc-face right" :style="{ backgroundImage: `url(${parts.leftArm.right})` }" />
           <div class="mc-face top" :style="{ backgroundImage: `url(${parts.leftArm.top})` }" />
           <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.leftArm.bottom})` }" />
+          <div
+            v-if="parts.hasOverlay"
+            class="mc-part mc-overlay"
+            :style="{
+              ...cubeStyle((armW + 0.5) * PX, 12.5 * PX, 4.5 * PX),
+              transform: 'translate(-50%, -50%)',
+            }"
+          >
+            <div class="mc-face front" :style="{ backgroundImage: `url(${parts.leftSleeve.front})` }" />
+            <div class="mc-face back" :style="{ backgroundImage: `url(${parts.leftSleeve.back})` }" />
+            <div class="mc-face left" :style="{ backgroundImage: `url(${parts.leftSleeve.left})` }" />
+            <div class="mc-face right" :style="{ backgroundImage: `url(${parts.leftSleeve.right})` }" />
+            <div class="mc-face top" :style="{ backgroundImage: `url(${parts.leftSleeve.top})` }" />
+            <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.leftSleeve.bottom})` }" />
+          </div>
         </div>
 
         <!-- Right Leg -->
@@ -606,6 +694,21 @@ onBeforeUnmount(() => {
           <div class="mc-face right" :style="{ backgroundImage: `url(${parts.rightLeg.right})` }" />
           <div class="mc-face top" :style="{ backgroundImage: `url(${parts.rightLeg.top})` }" />
           <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.rightLeg.bottom})` }" />
+          <div
+            v-if="parts.hasOverlay"
+            class="mc-part mc-overlay"
+            :style="{
+              ...cubeStyle(4.5 * PX, 12.5 * PX, 4.5 * PX),
+              transform: 'translate(-50%, -50%)',
+            }"
+          >
+            <div class="mc-face front" :style="{ backgroundImage: `url(${parts.rightPants.front})` }" />
+            <div class="mc-face back" :style="{ backgroundImage: `url(${parts.rightPants.back})` }" />
+            <div class="mc-face left" :style="{ backgroundImage: `url(${parts.rightPants.left})` }" />
+            <div class="mc-face right" :style="{ backgroundImage: `url(${parts.rightPants.right})` }" />
+            <div class="mc-face top" :style="{ backgroundImage: `url(${parts.rightPants.top})` }" />
+            <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.rightPants.bottom})` }" />
+          </div>
         </div>
 
         <!-- Left Leg -->
@@ -622,6 +725,21 @@ onBeforeUnmount(() => {
           <div class="mc-face right" :style="{ backgroundImage: `url(${parts.leftLeg.right})` }" />
           <div class="mc-face top" :style="{ backgroundImage: `url(${parts.leftLeg.top})` }" />
           <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.leftLeg.bottom})` }" />
+          <div
+            v-if="parts.hasOverlay"
+            class="mc-part mc-overlay"
+            :style="{
+              ...cubeStyle(4.5 * PX, 12.5 * PX, 4.5 * PX),
+              transform: 'translate(-50%, -50%)',
+            }"
+          >
+            <div class="mc-face front" :style="{ backgroundImage: `url(${parts.leftPants.front})` }" />
+            <div class="mc-face back" :style="{ backgroundImage: `url(${parts.leftPants.back})` }" />
+            <div class="mc-face left" :style="{ backgroundImage: `url(${parts.leftPants.left})` }" />
+            <div class="mc-face right" :style="{ backgroundImage: `url(${parts.leftPants.right})` }" />
+            <div class="mc-face top" :style="{ backgroundImage: `url(${parts.leftPants.top})` }" />
+            <div class="mc-face bottom" :style="{ backgroundImage: `url(${parts.leftPants.bottom})` }" />
+          </div>
         </div>
       </div>
     </div>
@@ -691,11 +809,12 @@ onBeforeUnmount(() => {
 }
 
 .mc-scene {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  bottom: 185px;
   width: 0;
   height: 0;
   transform-style: preserve-3d;
-  margin-top: -28px;
 }
 
 .mc-part {
@@ -706,7 +825,7 @@ onBeforeUnmount(() => {
 }
 
 .mc-limb {
-  transform-origin: center 12%;
+  transform-origin: center 16.67%;
 }
 
 .mc-head {
@@ -714,6 +833,8 @@ onBeforeUnmount(() => {
 }
 
 .mc-overlay {
+  left: 50%;
+  top: 50%;
   pointer-events: none;
 }
 
@@ -722,6 +843,10 @@ onBeforeUnmount(() => {
   background-repeat: no-repeat;
   background-size: 100% 100%;
   image-rendering: pixelated;
+  backface-visibility: hidden;
+}
+
+.mc-overlay > .mc-face {
   backface-visibility: visible;
 }
 
