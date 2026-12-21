@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   build-macos:
+    name: Build macOS ARM64 (DMG + Updater)
     runs-on: macos-15
     defaults:
       run:
@@ -41,8 +42,7 @@ jobs:
           cp "$RUNNER_TEMP/mypcl-icons/icon.icns" src-tauri/icons/icon.icns
           node -e "const fs=require('fs');const p='src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.bundle.icon=['icons/icon.icns','icons/icon.ico','icons/icon.png'];fs.writeFileSync(p,JSON.stringify(c,null,2));"
 
-      - name: Build ARM64 DMG (branch push / manual dispatch)
-        if: "!startsWith(github.ref, 'refs/tags/v')"
+      - name: Build macOS ARM64 (DMG + signed updater archive)
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -53,49 +53,51 @@ jobs:
             npm run tauri -- build --ci --target aarch64-apple-darwin --bundles dmg,app --config '{"bundle":{"createUpdaterArtifacts":false}}'
           fi
 
-      - name: Collect DMG (branch push / manual dispatch)
-        if: "!startsWith(github.ref, 'refs/tags/v')"
+      - name: Collect macOS artifacts & generate latest.json
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          shopt -s nullglob
-          files=(src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg)
-          if [ "${#files[@]}" -ne 1 ]; then
-            echo "Expected exactly one DMG, found ${#files[@]}" >&2
-            exit 1
-          fi
-          cp "${files[0]}" "$RUNNER_TEMP/MYPCL_aarch64.dmg"
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/mypcl-mac-out"
+          rm -rf "$OUT" && mkdir -p "$OUT"
+          DMG=$(ls src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg | head -n 1)
+          cp "$DMG" "$OUT/"
 
-      - name: Upload macOS artifact (branch push / manual dispatch)
-        if: "!startsWith(github.ref, 'refs/tags/v')"
+          TAR=$(ls src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz 2>/dev/null | head -n 1 || true)
+          if [ -n "$TAR" ] && [ -f "${TAR}.sig" ]; then
+            cp "$TAR" "${TAR}.sig" "$OUT/"
+            TAR_BASE=$(basename "$TAR")
+            OUT="$OUT" TAR_BASE="$TAR_BASE" SIG_PATH="${TAR}.sig" node -e "
+              const fs = require('fs');
+              const conf = JSON.parse(fs.readFileSync('src-tauri/tauri.conf.json', 'utf8'));
+              const ver = conf.version;
+              const tag = (process.env.GITHUB_REF_NAME || '').startsWith('v') ? process.env.GITHUB_REF_NAME : 'v' + ver;
+              const sig = fs.readFileSync(process.env.SIG_PATH, 'utf8').trim();
+              const url = 'https://github.com/' + process.env.GITHUB_REPOSITORY + '/releases/download/' + tag + '/' + encodeURIComponent(process.env.TAR_BASE);
+              const manifest = {
+                version: ver,
+                notes: 'MYPCL v' + ver + '（macOS ARM64 / MacBook Neo 自动更新版本）。首次打开若提示「已损坏」，请在终端执行一次：xattr -cr /Applications/MYPCL.app',
+                pub_date: new Date().toISOString(),
+                platforms: {
+                  'darwin-aarch64': { signature: sig, url },
+                  'darwin-aarch64-app': { signature: sig, url }
+                }
+              };
+              fs.writeFileSync(process.env.OUT + '/latest.json', JSON.stringify(manifest, null, 2));
+            "
+          fi
+          ls -la "$OUT"
+
+      - name: Upload macOS workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: MYPCL-macOS-arm64
-          path: ${{ runner.temp }}/MYPCL_aarch64.dmg
+          path: ${{ runner.temp }}/mypcl-mac-out/*
           if-no-files-found: error
 
-      - name: Build, sign & publish GitHub Release with latest.json
+      - name: Upload macOS assets & latest.json to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        uses: softprops/action-gh-release@v2
         with:
-          projectPath: MYPCL/dev/mypcl-tauri
-          tagName: v__VERSION__
-          releaseName: 'MYPCL v__VERSION__'
-          releaseBody: 'MYPCL 自动更新版本（macOS ARM64 / MacBook Neo）。首次打开若提示「已损坏」，请在终端执行一次：xattr -cr /Applications/MYPCL.app'
-          releaseDraft: false
-          prerelease: false
-          includeUpdaterJson: true
-          args: --ci --target aarch64-apple-darwin --bundles dmg,app
-
-      - name: Upload signed macOS artifacts (tag release)
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@v4
-        with:
-          name: MYPCL-macOS-arm64-release
-          path: |
-            MYPCL/dev/mypcl-tauri/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
-            MYPCL/dev/mypcl-tauri/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz
-            MYPCL/dev/mypcl-tauri/src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
-          if-no-files-found: warn
+          files: ${{ runner.temp }}/mypcl-mac-out/*
