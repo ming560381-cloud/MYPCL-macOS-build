@@ -138,6 +138,31 @@ fn detect_loader(json: &Value) -> (String, Option<String>) {
     {
         return ("forge".to_string(), Some(c[1].to_string()));
     }
+    // Modern Forge (1.17+) / NeoForge record loader version in arguments.game & fmlloader
+    if let Some(arr) = json["arguments"]["game"].as_array() {
+        for i in 0..arr.len().saturating_sub(1) {
+            match arr[i].as_str() {
+                Some("--fml.neoForgeVersion") => {
+                    if let Some(v) = arr[i + 1].as_str() {
+                        return ("neoforge".to_string(), Some(v.to_string()));
+                    }
+                }
+                Some("--fml.forgeVersion") => {
+                    if let Some(v) = arr[i + 1].as_str() {
+                        return ("forge".to_string(), Some(v.to_string()));
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    static RE_FMLLOADER: OnceLock<Regex> = OnceLock::new();
+    if let Some(c) = RE_FMLLOADER
+        .get_or_init(|| Regex::new(r"(?i)net\.minecraftforge:fmlloader:[^:\s]*-([^:\s]+)").unwrap())
+        .captures(&joined)
+    {
+        return ("forge".to_string(), Some(c[1].to_string()));
+    }
     if let Some(c) = RE_OPTIFINE
         .get_or_init(|| Regex::new(r"(?i)optifine:OptiFine:([^:\s]+)").unwrap())
         .captures(&joined)
