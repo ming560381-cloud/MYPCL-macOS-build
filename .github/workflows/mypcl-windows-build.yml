@@ -1,0 +1,106 @@
+name: Windows x64 · MYPCL
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-x64:
+    name: Build Windows x64 (NSIS + Portable)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: MYPCL/dev/mypcl-tauri
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: MYPCL/dev/mypcl-tauri/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install frontend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build Windows x64 NSIS installer (signed when secret exists)
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if ($env:TAURI_SIGNING_PRIVATE_KEY) {
+            npm run tauri -- build --ci --target x86_64-pc-windows-msvc --bundles nsis
+          } else {
+            npm run tauri -- build --ci --target x86_64-pc-windows-msvc --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          }
+
+      - name: Collect Windows artifacts & generate latest-windows.json
+        id: collect
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          $outDir = Join-Path $env:RUNNER_TEMP "mypcl-win-out"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          $nsisDir = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis"
+          $setupExe = Get-ChildItem -Path $nsisDir -Filter "*-setup.exe" | Select-Object -First 1
+          if (-not $setupExe) {
+            throw "Windows NSIS setup exe not found in $nsisDir"
+          }
+          $portableExe = "src-tauri/target/x86_64-pc-windows-msvc/release/mypcl.exe"
+          Copy-Item -Force $setupExe.FullName (Join-Path $outDir $setupExe.Name)
+          if (Test-Path $portableExe) {
+            Copy-Item -Force $portableExe (Join-Path $outDir "MYPCL-windows-x64.exe")
+          }
+
+          $sigPath = "$($setupExe.FullName).sig"
+          $hasUpdater = $false
+          if (Test-Path $sigPath) {
+            Copy-Item -Force $sigPath (Join-Path $outDir "$($setupExe.Name).sig")
+            $conf = Get-Content -Raw "src-tauri/tauri.conf.json" | ConvertFrom-Json
+            $ver = $conf.version
+            $tag = if ($env:GITHUB_REF_NAME -match '^v') { $env:GITHUB_REF_NAME } else { "v$ver" }
+            $sig = (Get-Content -Raw $sigPath).Trim()
+            $encodedName = [Uri]::EscapeDataString($setupExe.Name)
+            $dlUrl = "https://github.com/$($env:GITHUB_REPOSITORY)/releases/download/$tag/$encodedName"
+            $manifest = [ordered]@{
+              version = $ver
+              notes = "MYPCL v$ver（Windows x64 自动更新版本）"
+              pub_date = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+              platforms = [ordered]@{
+                "windows-x86_64" = [ordered]@{
+                  signature = $sig
+                  url = $dlUrl
+                }
+              }
+            }
+            $jsonPath = Join-Path $outDir "latest-windows.json"
+            $manifest | ConvertTo-Json -Depth 5 | Set-Content -Path $jsonPath -Encoding UTF8NoBOM
+            $hasUpdater = $true
+          }
+          "out_dir=$outDir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "has_updater=$hasUpdater" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload Windows workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MYPCL-Windows-x64
+          path: ${{ steps.collect.outputs.out_dir }}/*
+          if-no-files-found: error
+
+      - name: Upload Windows assets & latest-windows.json to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.collect.outputs.out_dir }}/*

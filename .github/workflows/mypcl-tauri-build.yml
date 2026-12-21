@@ -1,4 +1,4 @@
-name: MYPCL macOS ARM64
+name: macOS ARM64 · MYPCL
 
 on:
   workflow_dispatch:
