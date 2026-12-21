@@ -86,6 +86,68 @@ fn detect_windows_system_proxy() -> Option<String> {
     None
 }
 
+#[cfg(target_os = "macos")]
+fn detect_macos_system_proxy() -> Option<String> {
+    use std::process::Command;
+
+    let output = Command::new("scutil").arg("--proxy").output().ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut https_enable = false;
+    let mut https_host: Option<String> = None;
+    let mut https_port: Option<String> = None;
+    let mut http_enable = false;
+    let mut http_host: Option<String> = None;
+    let mut http_port: Option<String> = None;
+    let mut socks_enable = false;
+    let mut socks_host: Option<String> = None;
+    let mut socks_port: Option<String> = None;
+
+    for line in text.lines() {
+        let Some((k, v)) = line.split_once(':') else {
+            continue;
+        };
+        let key = k.trim();
+        let val = v.trim();
+        match key {
+            "HTTPSEnable" => https_enable = val == "1",
+            "HTTPSProxy" => https_host = Some(val.to_string()),
+            "HTTPSPort" => https_port = Some(val.to_string()),
+            "HTTPEnable" => http_enable = val == "1",
+            "HTTPProxy" => http_host = Some(val.to_string()),
+            "HTTPPort" => http_port = Some(val.to_string()),
+            "SOCKSEnable" => socks_enable = val == "1",
+            "SOCKSProxy" => socks_host = Some(val.to_string()),
+            "SOCKSPort" => socks_port = Some(val.to_string()),
+            _ => {}
+        }
+    }
+
+    if https_enable {
+        if let (Some(h), Some(p)) = (https_host, https_port) {
+            return normalize_proxy_url(&format!("http://{}:{}", h, p));
+        }
+    }
+    if http_enable {
+        if let (Some(h), Some(p)) = (http_host, http_port) {
+            return normalize_proxy_url(&format!("http://{}:{}", h, p));
+        }
+    }
+    if socks_enable {
+        if let (Some(h), Some(p)) = (socks_host, socks_port) {
+            return normalize_proxy_url(&format!("socks5://{}:{}", h, p));
+        }
+    }
+    None
+}
+
+#[cfg(not(target_os = "macos"))]
+fn detect_macos_system_proxy() -> Option<String> {
+    None
+}
+
 pub fn resolve_proxy_url() -> Option<String> {
     for var in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"] {
         if let Ok(val) = std::env::var(var) {
@@ -94,14 +156,16 @@ pub fn resolve_proxy_url() -> Option<String> {
             }
         }
     }
-    detect_windows_system_proxy()
+    detect_windows_system_proxy().or_else(detect_macos_system_proxy)
 }
 
 pub fn build_http_client() -> reqwest::Client {
     let mut builder = reqwest::Client::builder()
         .user_agent("MYPCL-Launcher/1.0")
-        .connect_timeout(Duration::from_secs(12))
-        .timeout(Duration::from_secs(30));
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(30))
+        .pool_max_idle_per_host(16)
+        .tcp_nodelay(true);
 
     if let Some(proxy_url) = resolve_proxy_url() {
         if let Ok(proxy) = reqwest::Proxy::all(&proxy_url) {
@@ -115,8 +179,29 @@ pub fn build_http_client() -> reqwest::Client {
 pub fn build_download_client() -> reqwest::Client {
     let mut builder = reqwest::Client::builder()
         .user_agent("MYPCL-Launcher/1.0")
-        .connect_timeout(Duration::from_secs(15))
-        .timeout(Duration::from_secs(180));
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(180))
+        .pool_max_idle_per_host(32)
+        .tcp_nodelay(true);
+
+    if let Some(proxy_url) = resolve_proxy_url() {
+        if let Ok(proxy) = reqwest::Proxy::all(&proxy_url) {
+            builder = builder.proxy(proxy);
+        }
+    }
+
+    builder.build().unwrap_or_else(|_| reqwest::Client::new())
+}
+
+/// Fast-fail client tuned for thousands of small Minecraft asset files.
+/// Short connect/read timeouts prevent a single slow mirror request from stalling downloads.
+pub fn build_asset_client() -> reqwest::Client {
+    let mut builder = reqwest::Client::builder()
+        .user_agent("MYPCL-Launcher/1.0")
+        .connect_timeout(Duration::from_secs(6))
+        .timeout(Duration::from_secs(15))
+        .pool_max_idle_per_host(64)
+        .tcp_nodelay(true);
 
     if let Some(proxy_url) = resolve_proxy_url() {
         if let Ok(proxy) = reqwest::Proxy::all(&proxy_url) {

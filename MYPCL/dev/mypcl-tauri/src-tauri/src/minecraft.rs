@@ -1,6 +1,6 @@
 use crate::auth::AuthStore;
 use crate::config::ConfigStore;
-use crate::http::{build_download_client, build_http_client};
+use crate::http::{build_asset_client, build_download_client, build_http_client};
 use crate::models::{
     GameLogEntry, ImportModpackResult, InstallTaskProgress, InstallVersionRequest, InstanceMeta,
     JavaInstallation, LaunchRequest, LaunchResult, LocalInstanceInfo, RemoteVersionItem,
@@ -338,7 +338,13 @@ async fn download_to_path(
                 }
                 Err(e) => last_err = e.to_string(),
             },
-            Ok(res) => last_err = format!("HTTP {} ({})", res.status().as_u16(), url),
+            Ok(res) => {
+                let code = res.status().as_u16();
+                last_err = format!("HTTP {} ({})", code, url);
+                if code == 429 {
+                    tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+                }
+            }
             Err(e) => last_err = format!("{} ({})", e, url),
         }
     }
@@ -930,7 +936,7 @@ impl MinecraftService {
             let total_libs = lib_tasks.len();
             if total_libs > 0 {
                 emit_prog(&format!("正在下载依赖库（0/{}）...", total_libs), 30, None, None, None);
-                let sem = Arc::new(Semaphore::new(8));
+                let sem = Arc::new(Semaphore::new(16));
                 let done_cnt = Arc::new(Mutex::new(0usize));
                 let mut handles = Vec::new();
                 for (urls, dest, label) in lib_tasks {
@@ -992,7 +998,7 @@ impl MinecraftService {
                             if let Some(hash) = obj["hash"].as_str().filter(|h| h.len() >= 2) {
                                 let prefix = &hash[..2];
                                 let dest = game_dir.join("assets").join("objects").join(prefix).join(hash);
-                                if !dest.exists() {
+                                if !dest.metadata().map(|m| m.len() > 0).unwrap_or(false) {
                                     let url = format!("https://resources.download.minecraft.net/{}/{}", prefix, hash);
                                     asset_tasks.push((mirror_url(&url, &mirror), dest));
                                 }
@@ -1002,24 +1008,29 @@ impl MinecraftService {
 
                     let total_assets = asset_tasks.len();
                     if total_assets > 0 {
-                        let sem = Arc::new(Semaphore::new(16));
+                        let asset_client = build_asset_client();
+                        let sem = Arc::new(Semaphore::new(48));
                         let done_cnt = Arc::new(Mutex::new(0usize));
+                        let failed = Arc::new(Mutex::new(Vec::<(Vec<String>, PathBuf)>::new()));
                         let mut handles = Vec::new();
                         for (urls, dest) in asset_tasks {
-                            let c = client.clone();
+                            let c = asset_client.clone();
                             let sem_c = sem.clone();
                             let dc = done_cnt.clone();
+                            let fl = failed.clone();
                             let app_c = app.clone();
                             let tid = task_id.clone();
                             handles.push(tokio::spawn(async move {
                                 let _permit = sem_c.acquire().await.ok();
-                                let _ = download_to_path(&c, &urls, &dest).await;
+                                if download_to_path(&c, &urls, &dest).await.is_err() {
+                                    fl.lock().unwrap().push((urls, dest));
+                                }
                                 let n = {
                                     let mut g = dc.lock().unwrap();
                                     *g += 1;
                                     *g
                                 };
-                                if n % 50 == 0 || n == total_assets {
+                                if n % 10 == 0 || n == total_assets {
                                     let pct = 68 + ((n as f64 / total_assets as f64) * 30.0).round() as u32;
                                     let _ = app_c.emit(
                                         "mc:installProgress",
@@ -1037,6 +1048,35 @@ impl MinecraftService {
                         }
                         for h in handles {
                             let _ = h.await;
+                        }
+
+                        // One fast retry pass for any transient timeouts/429s
+                        let retry_list = {
+                            let mut g = failed.lock().unwrap();
+                            std::mem::take(&mut *g)
+                        };
+                        if !retry_list.is_empty() {
+                            let retry_total = retry_list.len();
+                            emit_prog(
+                                &format!("正在重试失败资源（0/{}）...", retry_total),
+                                98,
+                                None,
+                                None,
+                                None,
+                            );
+                            let rsem = Arc::new(Semaphore::new(16));
+                            let mut rhandles = Vec::new();
+                            for (urls, dest) in retry_list {
+                                let c = asset_client.clone();
+                                let sem_c = rsem.clone();
+                                rhandles.push(tokio::spawn(async move {
+                                    let _permit = sem_c.acquire().await.ok();
+                                    let _ = download_to_path(&c, &urls, &dest).await;
+                                }));
+                            }
+                            for h in rhandles {
+                                let _ = h.await;
+                            }
                         }
                     }
                 }
@@ -1329,7 +1369,7 @@ impl MinecraftService {
             let mut downloaded = 0usize;
             if total_files > 0 {
                 let client = build_download_client();
-                let sem = Arc::new(Semaphore::new(8));
+                let sem = Arc::new(Semaphore::new(16));
                 let done_cnt = Arc::new(Mutex::new(0usize));
                 let mut handles = Vec::new();
                 for (urls, dest, label) in tasks {
