@@ -279,7 +279,8 @@ fn rules_allow(rules: Option<&Vec<Value>>, features: &HashMap<&str, bool>) -> bo
             if let Some(arch) = os.get("arch").and_then(|v| v.as_str()) {
                 let arch_ok = arch == my_arch
                     || (arch == "x86" && my_arch == "x86")
-                    || (arch == "x64" && my_arch == "x86_64");
+                    || (arch == "x64" && my_arch == "x86_64")
+                    || ((arch == "arm64" || arch == "aarch64") && my_arch == "arm64");
                 if !arch_ok {
                     matches = false;
                 }
@@ -2367,23 +2368,28 @@ impl MinecraftService {
             }
         }
 
-        // Add client jar
-        let jar_id = merged["jar"]
-            .as_str()
-            .filter(|s| !s.is_empty())
-            .unwrap_or(&target.minecraft_version);
-        let candidate_jars = [
-            resource_dir.join("versions").join(&target.id).join(format!("{}.jar", target.id)),
-            resource_dir.join("versions").join(jar_id).join(format!("{}.jar", jar_id)),
-        ];
-        if let Some(client_jar) = candidate_jars.into_iter().find(|p| p.exists()) {
-            classpath_entries.push(client_jar.to_string_lossy().to_string());
-        }
-
         let main_class = merged["mainClass"]
             .as_str()
             .unwrap_or("net.minecraft.client.main.Main")
             .to_string();
+
+        // Modern Forge (1.17+) / NeoForge use BootstrapLauncher and load the patched client
+        // module from libraries/; putting the raw vanilla jar (e.g. 1.20.1.jar) on -cp
+        // bypasses -DignoreList and crashes JPMS with duplicate module `_1._20._1` vs `minecraft`.
+        let is_modlauncher_bootstrap = main_class.contains("BootstrapLauncher");
+        if !is_modlauncher_bootstrap {
+            let jar_id = merged["jar"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .unwrap_or(&target.minecraft_version);
+            let candidate_jars = [
+                resource_dir.join("versions").join(&target.id).join(format!("{}.jar", target.id)),
+                resource_dir.join("versions").join(jar_id).join(format!("{}.jar", jar_id)),
+            ];
+            if let Some(client_jar) = candidate_jars.into_iter().find(|p| p.exists()) {
+                classpath_entries.push(client_jar.to_string_lossy().to_string());
+            }
+        }
         let asset_index_id = merged["assetIndex"]["id"]
             .as_str()
             .or_else(|| merged["assets"].as_str())
@@ -2403,7 +2409,7 @@ impl MinecraftService {
         vars.insert("version_type", version_type_label);
         vars.insert("natives_directory", natives_dir.to_string_lossy().to_string());
         vars.insert("launcher_name", "MYPCL".to_string());
-        vars.insert("launcher_version", "1.0.0".to_string());
+        vars.insert("launcher_version", env!("CARGO_PKG_VERSION").to_string());
         vars.insert("classpath", cp_joined);
         vars.insert("classpath_separator", classpath_separator().to_string());
         vars.insert("library_directory", libs_dir.to_string_lossy().to_string());
