@@ -11,6 +11,7 @@ import {
   store,
   updateConfig,
 } from '../store';
+import { checkForUpdates, installPendingUpdate, updateState } from '../updater';
 
 const presets: Array<{ id: AccentPreset; name: string; swatch: string }> = [
   { id: 'ice-blue', name: '冰川蓝', swatch: '#2585F5' },
@@ -656,6 +657,39 @@ async function saveRelays() {
       />
       <div class="text-[11px] opacity-55">
         支持填写自建 EasyTier 节点（与 macOS 好友保持一致即可极速直连）。
+      </div>
+    </div>
+
+    <!-- 版本与自动更新 -->
+    <div class="glass-card p-5">
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-bold text-accent">版本与自动更新</h3>
+          <div class="mt-0.5 text-xs opacity-65">
+            当前版本 <code>v{{ store.appVersion }}</code>
+            <span v-if="updateState.statusText"> · {{ updateState.statusText }}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            v-if="updateState.available"
+            type="button"
+            class="btn-primary px-3.5 py-2 text-xs"
+            :disabled="updateState.downloading"
+            @click="installPendingUpdate"
+          >
+            {{ updateState.downloading ? `下载中 ${updateState.progress}%` : `更新至 v${updateState.version}` }}
+          </button>
+          <button
+            type="button"
+            class="btn-secondary px-3.5 py-2 text-xs"
+            :disabled="updateState.checking || updateState.downloading"
+            @click="checkForUpdates(false)"
+          >
+            <RefreshCw class="h-3.5 w-3.5" :class="updateState.checking ? 'animate-spin' : ''" />
+            检查更新
+          </button>
+        </div>
       </div>
     </div>
   </div>

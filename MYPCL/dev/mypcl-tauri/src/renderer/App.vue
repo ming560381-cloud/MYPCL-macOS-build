@@ -12,6 +12,7 @@ import SettingsView from './views/SettingsView.vue';
 import InstanceSettingsView from './views/InstanceSettingsView.vue';
 import VersionSelectView from './views/VersionSelectView.vue';
 import { store, bootstrapApp } from './store';
+import { checkForUpdates, installPendingUpdate, updateState } from './updater';
 
 const currentView = computed(() => {
   switch (store.activeTab) {
@@ -32,8 +33,12 @@ const currentView = computed(() => {
   }
 });
 
-onMounted(() => {
-  void bootstrapApp();
+onMounted(async () => {
+  await bootstrapApp();
+  // Silently check GitHub Releases for newer version shortly after launch
+  setTimeout(() => {
+    void checkForUpdates(true);
+  }, 2500);
 });
 </script>
 
@@ -66,6 +71,67 @@ onMounted(() => {
     </main>
 
     <LogDrawer />
+
+    <!-- Auto Update Modal -->
+    <div
+      v-if="updateState.showModal && updateState.available"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 backdrop-blur-sm"
+      @click.self="!updateState.downloading && (updateState.showModal = false)"
+    >
+      <div class="glass-card w-[420px] p-6 space-y-4">
+        <div>
+          <h3 class="text-base font-bold text-accent">
+            发现新版本 v{{ updateState.version }}
+          </h3>
+          <p class="mt-0.5 text-xs opacity-60">
+            当前版本 v{{ store.appVersion }} · 支持自动下载校验并重启更新
+          </p>
+        </div>
+
+        <div
+          v-if="updateState.body"
+          class="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl bg-slate-500/10 p-3 text-xs leading-relaxed opacity-85"
+        >
+          {{ updateState.body }}
+        </div>
+
+        <div v-if="updateState.downloading" class="space-y-1.5">
+          <div class="flex justify-between text-xs font-medium">
+            <span>{{ updateState.statusText }}</span>
+            <span class="text-accent">{{ updateState.progress }}%</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full bg-slate-500/20">
+            <div
+              class="h-full rounded-full bg-accent transition-all duration-200"
+              :style="{ width: `${updateState.progress}%` }"
+            />
+          </div>
+        </div>
+
+        <div v-if="updateState.error" class="rounded-lg bg-rose-500/10 px-3 py-2 text-xs text-rose-500">
+          {{ updateState.error }}
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button
+            type="button"
+            class="btn-secondary px-4 py-2 text-xs"
+            :disabled="updateState.downloading"
+            @click="updateState.showModal = false"
+          >
+            稍后再说
+          </button>
+          <button
+            type="button"
+            class="btn-primary px-5 py-2 text-xs"
+            :disabled="updateState.downloading"
+            @click="installPendingUpdate"
+          >
+            {{ updateState.downloading ? '正在更新...' : '立即更新并重启' }}
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Toast Stack -->
     <div class="pointer-events-none fixed right-5 top-16 z-50 flex flex-col gap-2">

@@ -29,10 +29,19 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["dmg", "app"],
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDgxNDdERTcxQUEwRDE2RTkKUldUcEZnMnFjZDVIZ1ZLd1NTZXBXWUVoYTY4OVJYN0RiaTVUSXhORUp6djF2c05KMWtVbk5vSngK",
+      "endpoints": [
+        "https://github.com/ming560381-cloud/MYPCL-macOS-build/releases/latest/download/latest.json"
+      ]
+    }
   }
 }
