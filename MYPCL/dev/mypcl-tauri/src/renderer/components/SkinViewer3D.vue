@@ -43,7 +43,45 @@ let startTs = 0;
 
 // Pixel scale factor (1 Minecraft pixel = 7.5 CSS px)
 const PX = 7.5;
-const armW = computed(() => (props.slim ? 3 : 4));
+const detectedSlim = ref<boolean | null>(null);
+const effectiveSlim = computed(() => detectedSlim.value ?? props.slim);
+const armW = computed(() => (effectiveSlim.value ? 3 : 4));
+
+function detectIsSlimSkin(src: HTMLImageElement | HTMLCanvasElement): boolean | null {
+  const sw = src instanceof HTMLImageElement ? src.naturalWidth || src.width : src.width;
+  const sh = src instanceof HTMLImageElement ? src.naturalHeight || src.height : src.height;
+  if (sw < 64 || sh < 64) return null;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(src, 0, 0, 64, 64);
+  const data = ctx.getImageData(0, 0, 64, 64).data;
+  const alphaAt = (x: number, y: number) => data[(y * 64 + x) * 4 + 3];
+  const colsTransparent = (xs: number[], y0: number, y1: number) =>
+    xs.every((x) => {
+      for (let y = y0; y <= y1; y++) {
+        if (alphaAt(x, y) !== 0) return false;
+      }
+      return true;
+    });
+  const colsHavePixels = (x: number, y0: number, y1: number) => {
+    for (let y = y0; y <= y1; y++) {
+      if (alphaAt(x, y) > 0) return true;
+    }
+    return false;
+  };
+  // Slim (Alex 3px) leaves cols 54..55 of right arm and 46..47 of left arm completely transparent.
+  const rightTailEmpty = colsTransparent([54, 55], 20, 31);
+  const leftTailEmpty = colsTransparent([46, 47], 52, 63);
+  const rightBodyPresent = colsHavePixels(53, 20, 31);
+  const leftBodyPresent = colsHavePixels(45, 52, 63);
+  if (rightTailEmpty && leftTailEmpty && rightBodyPresent && leftBodyPresent) {
+    return true;
+  }
+  return false;
+}
 
 interface CubeFaces {
   front: string;
@@ -173,7 +211,9 @@ function makeFallbackCanvas(kind: 'alex' | 'steve'): HTMLCanvasElement {
 }
 
 function buildPartsFromSource(src: HTMLImageElement | HTMLCanvasElement, isLegacy: boolean) {
-  const w = props.slim ? 3 : 4;
+  const autoSlim = isLegacy ? false : detectIsSlimSkin(src);
+  detectedSlim.value = autoSlim;
+  const w = (autoSlim ?? props.slim) ? 3 : 4;
   const head: CubeFaces = {
     front: cropFace(src, 8, 8, 8, 8),
     back: cropFace(src, 24, 8, 8, 8),

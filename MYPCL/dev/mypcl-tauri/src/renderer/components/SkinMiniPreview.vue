@@ -22,7 +22,30 @@ function draw() {
   const img = new Image();
   img.onload = () => {
     const isLegacy = img.height <= img.width / 2;
-    const w = props.slim ? 3 : 4;
+    let isSlim = props.slim;
+    if (!isLegacy && img.width >= 64 && img.height >= 64) {
+      const probe = document.createElement('canvas');
+      probe.width = 64;
+      probe.height = 64;
+      const pctx = probe.getContext('2d');
+      if (pctx) {
+        pctx.drawImage(img, 0, 0, 64, 64);
+        const d = pctx.getImageData(0, 0, 64, 64).data;
+        const a = (x: number, y: number) => d[(y * 64 + x) * 4 + 3];
+        let tailEmpty = true;
+        let bodyPresent = false;
+        for (let y = 20; y <= 31; y++) {
+          if (a(54, y) !== 0 || a(55, y) !== 0) tailEmpty = false;
+          if (a(53, y) > 0) bodyPresent = true;
+        }
+        for (let y = 52; y <= 63; y++) {
+          if (a(46, y) !== 0 || a(47, y) !== 0) tailEmpty = false;
+          if (a(45, y) > 0) bodyPresent = true;
+        }
+        if (tailEmpty && bodyPresent) isSlim = true;
+      }
+    }
+    const w = isSlim ? 3 : 4;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
 

@@ -20,6 +20,14 @@ export type NavTab =
   | 'instance'
   | 'versions';
 
+export type SettingsTab =
+  | 'runtime'
+  | 'memory'
+  | 'appearance'
+  | 'skin'
+  | 'network'
+  | 'update';
+
 export interface ToastItem {
   id: number;
   type: 'info' | 'success' | 'warning' | 'error';
@@ -28,6 +36,7 @@ export interface ToastItem {
 
 export const store = reactive({
   activeTab: 'launch' as NavTab,
+  activeSettingsTab: 'runtime' as SettingsTab,
   editingInstanceId: '',
   ready: false,
   paths: null as PortablePaths | null,

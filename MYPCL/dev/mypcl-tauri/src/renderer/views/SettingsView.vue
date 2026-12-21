@@ -12,11 +12,16 @@ import {
   setSnowEnabled,
   store,
   updateConfig,
+  type SettingsTab,
 } from '../store';
 import { checkForUpdates, installPendingUpdate, updateState } from '../updater';
 
-type SettingsTab = 'runtime' | 'memory' | 'appearance' | 'skin' | 'network' | 'update';
-const activeSettingsTab = ref<SettingsTab>('runtime');
+const activeSettingsTab = computed<SettingsTab>({
+  get: () => store.activeSettingsTab,
+  set: (v) => {
+    store.activeSettingsTab = v;
+  },
+});
 const settingsNav: Array<{ id: SettingsTab; label: string; icon: any }> = [
   { id: 'runtime', label: '运行环境', icon: Gamepad2 },
   { id: 'memory', label: '游戏内存', icon: Gauge },

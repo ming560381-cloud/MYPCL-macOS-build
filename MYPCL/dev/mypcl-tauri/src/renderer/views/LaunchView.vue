@@ -549,7 +549,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
         :fallback-style="authMode === 'offline' ? 'alex' : 'steve'"
         :player-name="displayAccount?.username || (authMode === 'microsoft' ? '未登录正版' : '未创建角色')"
         :mode-label="authMode === 'microsoft' ? '正版' : '离线'"
-        @change-skin="store.activeTab = 'settings'"
+        @change-skin="
+          store.activeSettingsTab = 'skin';
+          store.activeTab = 'settings';
+        "
       />
     </section>
 
