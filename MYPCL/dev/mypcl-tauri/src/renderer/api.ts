@@ -182,6 +182,8 @@ export function createTauriApi(): MyPclApi {
     },
     multiplayer: {
       getStatus: () => invoke<MultiplayerStatus>('mp_get_status'),
+      detectLanPort: () =>
+        invoke<{ port: number; motd?: string | null; source: string } | null>('mp_detect_lan_port'),
       downloadEasyTier: () => invoke<MultiplayerStatus>('mp_download_easytier'),
       hostRoom: (opts) => invoke<MultiplayerStatus>('mp_host_room', { opts }),
       joinRoom: (opts) => invoke<MultiplayerStatus>('mp_join_room', { opts }),

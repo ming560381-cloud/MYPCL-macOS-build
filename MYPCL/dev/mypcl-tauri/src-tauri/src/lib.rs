@@ -498,6 +498,16 @@ fn mp_get_status(state: State<'_, AppState>) -> MultiplayerStatus {
 }
 
 #[tauri::command]
+async fn mp_detect_lan_port(
+    state: State<'_, AppState>,
+) -> Result<Option<multiplayer::DetectedLanPort>, String> {
+    let mp = state.mp_service.clone();
+    tokio::task::spawn_blocking(move || mp.detect_lan_port())
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 async fn mp_download_easytier(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -608,6 +618,7 @@ pub fn run() {
             realms_list_worlds,
             realms_resolve_target_version,
             mp_get_status,
+            mp_detect_lan_port,
             mp_download_easytier,
             mp_host_room,
             mp_join_room,

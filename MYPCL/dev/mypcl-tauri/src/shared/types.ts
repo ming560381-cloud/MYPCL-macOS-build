@@ -368,6 +368,7 @@ export interface MyPclApi {
   };
   multiplayer: {
     getStatus: () => Promise<MultiplayerStatus>;
+    detectLanPort: () => Promise<{ port: number; motd?: string | null; source: string } | null>;
     downloadEasyTier: () => Promise<MultiplayerStatus>;
     hostRoom: (opts: { lanPort: number; relayUrl?: string }) => Promise<MultiplayerStatus>;
     joinRoom: (opts: { roomCode: string; localPort?: number }) => Promise<MultiplayerStatus>;

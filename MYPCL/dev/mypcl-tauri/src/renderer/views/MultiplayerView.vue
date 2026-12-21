@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import {
   Users,
   Copy,
@@ -10,6 +10,7 @@ import {
   Wifi,
   ArrowRight,
   CheckCircle2,
+  RefreshCw,
 } from 'lucide-vue-next';
 import { store, notify, launchGame } from '../store';
 
@@ -17,6 +18,42 @@ const lanPort = ref(25565);
 const roomCodeInput = ref('');
 const guestLocalPort = ref(25570);
 const busy = ref(false);
+const detectingPort = ref(false);
+const detectedInfo = ref<{ port: number; motd?: string | null; source: string } | null>(null);
+const userEditedPort = ref(false);
+let detectTimer: number | null = null;
+
+async function scanLanPort(forceApply = false) {
+  if (store.mpStatus.running && store.mpStatus.mode === 'host') return;
+  if (detectingPort.value) return;
+  detectingPort.value = true;
+  try {
+    const hit = await window.mypcl.multiplayer.detectLanPort();
+    detectedInfo.value = hit;
+    if (hit && (forceApply || !userEditedPort.value || lanPort.value === 25565)) {
+      lanPort.value = hit.port;
+      userEditedPort.value = false;
+    }
+  } catch {
+    // ignore transient probe errors
+  } finally {
+    detectingPort.value = false;
+  }
+}
+
+onMounted(() => {
+  void scanLanPort(false);
+  detectTimer = window.setInterval(() => {
+    void scanLanPort(false);
+  }, 2500);
+});
+
+onBeforeUnmount(() => {
+  if (detectTimer !== null) {
+    window.clearInterval(detectTimer);
+    detectTimer = null;
+  }
+});
 
 async function installEasyTier() {
   busy.value = true;
@@ -32,6 +69,10 @@ async function installEasyTier() {
 async function createRoom() {
   busy.value = true;
   try {
+    // Auto-match active LAN port right before hosting if user didn't override it
+    if (!userEditedPort.value && lanPort.value === 25565) {
+      await scanLanPort(false);
+    }
     await window.mypcl.multiplayer.hostRoom({ lanPort: Number(lanPort.value) });
     notify('房间已创建！将房间码发给 Windows / macOS 好友即可加入', 'success');
   } catch (e: any) {
@@ -220,8 +261,44 @@ async function copyText(text: string | undefined, label: string) {
           </div>
 
           <div class="mt-4 space-y-2">
-            <label class="block text-xs font-medium opacity-75">局域网端口号</label>
-            <input v-model.number="lanPort" type="number" min="1" max="65535" class="input-field font-mono" />
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-medium opacity-75">局域网端口号</label>
+              <div class="flex items-center gap-1.5">
+                <span
+                  v-if="detectedInfo"
+                  class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400"
+                  :title="detectedInfo.motd ? `世界：${detectedInfo.motd}` : '已检测到本机局域网世界'"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  已自动识别 {{ detectedInfo.port }}
+                </span>
+                <span v-else class="text-[10.5px] opacity-45">等待游戏开启局域网...</span>
+                <button
+                  type="button"
+                  class="rounded p-1 opacity-60 transition hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
+                  title="立即重新检测游戏局域网端口"
+                  @click="scanLanPort(true)"
+                >
+                  <RefreshCw class="h-3 w-3" :class="detectingPort ? 'animate-spin' : ''" />
+                </button>
+              </div>
+            </div>
+            <input
+              v-model.number="lanPort"
+              type="number"
+              min="1"
+              max="65535"
+              class="input-field font-mono no-spinner"
+              @input="userEditedPort = true"
+            />
+            <p class="text-[11px] opacity-50">
+              <template v-if="detectedInfo?.motd">
+                已匹配：{{ detectedInfo.motd }}
+              </template>
+              <template v-else>
+                在游戏内点「对局域网开放」后会自动填入，无需手动抄写
+              </template>
+            </p>
           </div>
         </div>
 
@@ -254,7 +331,8 @@ async function copyText(text: string | undefined, label: string) {
             </div>
             <div>
               <label class="block text-xs font-medium opacity-75 mb-1">本地映射端口</label>
-              <input v-model.number="guestLocalPort" type="number" min="1" max="65535" class="input-field font-mono text-xs" />
+              <input v-model.number="guestLocalPort" type="number" min="1" max="65535" class="input-field font-mono text-xs no-spinner" />
+              <p class="mt-1 text-[10.5px] opacity-50">任意未占用端口即可（进游戏填 127.0.0.1:{{ guestLocalPort || 25570 }}）</p>
             </div>
           </div>
         </div>
@@ -281,3 +359,14 @@ async function copyText(text: string | undefined, label: string) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.no-spinner::-webkit-outer-spin-button,
+.no-spinner::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spinner {
+  -moz-appearance: textfield;
+}
+</style>

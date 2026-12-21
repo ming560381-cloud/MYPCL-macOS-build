@@ -753,9 +753,178 @@ impl MultiplayerService {
     }
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectedLanPort {
+    pub port: u16,
+    pub motd: Option<String>,
+    pub source: String,
+}
+
+fn parse_lan_broadcast_packet(text: &str) -> Option<(u16, Option<String>)> {
+    let ad_start = text.find("[AD]")?;
+    let ad_rest = &text[ad_start + 4..];
+    let ad_end = ad_rest.find("[/AD]")?;
+    let port: u16 = ad_rest[..ad_end].trim().parse().ok()?;
+    if port == 0 {
+        return None;
+    }
+    let motd = text.find("[MOTD]").and_then(|ms| {
+        let mrest = &text[ms + 6..];
+        let me = mrest.find("[/MOTD]")?;
+        let val = mrest[..me].trim();
+        if val.is_empty() {
+            None
+        } else {
+            Some(val.to_string())
+        }
+    });
+    Some((port, motd))
+}
+
+fn parse_lan_port_from_log(text: &str) -> Option<u16> {
+    let re = regex::Regex::new(
+        r"(?i)(?:Started serving on\s+(\d{2,5})|本地游戏已在端口\s*(\d{2,5})\s*上开启|已在連接埠\s*(\d{2,5})\s*開啟區域網路)",
+    )
+    .ok()?;
+    let mut last_port: Option<u16> = None;
+    for caps in re.captures_iter(text) {
+        let m = caps.get(1).or_else(|| caps.get(2)).or_else(|| caps.get(3));
+        if let Some(val) = m {
+            if let Ok(p) = val.as_str().parse::<u16>() {
+                if p > 0 {
+                    last_port = Some(p);
+                }
+            }
+        }
+    }
+    last_port
+}
+
+fn is_local_tcp_port_open(port: u16) -> bool {
+    let addr: std::net::SocketAddr = match format!("127.0.0.1:{}", port).parse() {
+        Ok(a) => a,
+        Err(_) => return false,
+    };
+    std::net::TcpStream::connect_timeout(&addr, std::time::Duration::from_millis(120)).is_ok()
+}
+
+fn detect_lan_port_from_broadcast() -> Option<DetectedLanPort> {
+    let sock = std::net::UdpSocket::bind(("0.0.0.0", 4445)).ok()?;
+    let mcast = std::net::Ipv4Addr::new(224, 0, 2, 60);
+    let _ = sock.join_multicast_v4(&mcast, &std::net::Ipv4Addr::UNSPECIFIED);
+    let _ = sock.set_read_timeout(Some(std::time::Duration::from_millis(1100)));
+    let mut buf = [0u8; 1024];
+    for _ in 0..2 {
+        match sock.recv_from(&mut buf) {
+            Ok((len, _src)) => {
+                let text = String::from_utf8_lossy(&buf[..len]);
+                if let Some((port, motd)) = parse_lan_broadcast_packet(&text) {
+                    if is_local_tcp_port_open(port) {
+                        return Some(DetectedLanPort {
+                            port,
+                            motd,
+                            source: "broadcast".to_string(),
+                        });
+                    }
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    None
+}
+
+fn read_log_tail(path: &Path, max_bytes: usize) -> Option<String> {
+    use std::io::{Seek, SeekFrom};
+    let mut f = fs::File::open(path).ok()?;
+    let len = f.metadata().ok()?.len() as usize;
+    let start = len.saturating_sub(max_bytes);
+    f.seek(SeekFrom::Start(start as u64)).ok()?;
+    let mut buf = Vec::with_capacity(len.saturating_sub(start));
+    f.read_to_end(&mut buf).ok()?;
+    Some(String::from_utf8_lossy(&buf).into_owned())
+}
+
+fn detect_lan_port_from_logs(config_store: &ConfigStore) -> Option<DetectedLanPort> {
+    let cfg = config_store.get();
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    let game_dir = PathBuf::from(&cfg.game_dir);
+    if !cfg.selected_instance_id.trim().is_empty() {
+        candidates.push(
+            game_dir
+                .join("versions")
+                .join(&cfg.selected_instance_id)
+                .join("logs")
+                .join("latest.log"),
+        );
+    }
+    candidates.push(game_dir.join("logs").join("latest.log"));
+    if let Some(official) = crate::minecraft::MinecraftService::detect_official_game_dir() {
+        candidates.push(PathBuf::from(official).join("logs").join("latest.log"));
+    }
+
+    // Sort candidates by most recently modified first
+    let mut existing: Vec<(std::time::SystemTime, PathBuf)> = candidates
+        .into_iter()
+        .filter_map(|p| {
+            let meta = fs::metadata(&p).ok()?;
+            let mtime = meta.modified().ok().unwrap_or(std::time::UNIX_EPOCH);
+            Some((mtime, p))
+        })
+        .collect();
+    existing.sort_by(|a, b| b.0.cmp(&a.0));
+
+    for (_, path) in existing {
+        if let Some(tail) = read_log_tail(&path, 32_768) {
+            if let Some(port) = parse_lan_port_from_log(&tail) {
+                if is_local_tcp_port_open(port) {
+                    return Some(DetectedLanPort {
+                        port,
+                        motd: None,
+                        source: "log".to_string(),
+                    });
+                }
+            }
+        }
+    }
+    None
+}
+
+impl MultiplayerService {
+    pub fn detect_lan_port(&self) -> Option<DetectedLanPort> {
+        // Prefer instant log check (zero latency if open), then fall back to Minecraft UDP multicast.
+        if let Some(hit) = detect_lan_port_from_logs(&self.config_store) {
+            return Some(hit);
+        }
+        detect_lan_port_from_broadcast()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parses_lan_broadcast_packet_and_logs() {
+        let pkt = "[MOTD]mingf - 新的世界[/MOTD][AD]63262[/AD]";
+        let (port, motd) = parse_lan_broadcast_packet(pkt).unwrap();
+        assert_eq!(port, 63262);
+        assert_eq!(motd.as_deref(), Some("mingf - 新的世界"));
+
+        assert_eq!(
+            parse_lan_port_from_log("[16:00:01] [Render thread/INFO]: [System] [CHAT] Started serving on 63262"),
+            Some(63262)
+        );
+        assert_eq!(
+            parse_lan_port_from_log("[16:00:01] [Render thread/INFO]: [CHAT] 本地游戏已在端口 54321 上开启"),
+            Some(54321)
+        );
+        assert_eq!(
+            parse_lan_port_from_log("first Started serving on 11111\nsecond Started serving on 63262"),
+            Some(63262)
+        );
+    }
 
     #[test]
     fn room_ticket_roundtrip() {
