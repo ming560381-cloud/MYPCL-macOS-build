@@ -413,6 +413,20 @@ impl MinecraftService {
             let name = entry.file_name().to_string_lossy().to_string();
             let json_path = path.join(format!("{}.json", name));
             if !json_path.exists() {
+                if path.join("mods").exists() || path.join("mypcl-meta.json").exists() {
+                    result.push(LocalInstanceInfo {
+                        id: name.clone(),
+                        name,
+                        minecraft_version: "待补装核心".to_string(),
+                        loader_type: "unknown".to_string(),
+                        loader_version: None,
+                        version_dir: path.to_string_lossy().to_string(),
+                        game_dir: path.to_string_lossy().to_string(),
+                        last_played: None,
+                        release_time: None,
+                        is_valid: false,
+                    });
+                }
                 continue;
             }
 
@@ -871,10 +885,202 @@ impl MinecraftService {
                     .map_err(|e| e.to_string())?;
                 }
             } else if req.loader_type == "forge" || req.loader_type == "neoforge" {
-                return Err(format!(
-                    "Tauri 版当前优先支持纯净原版与 Fabric 一键安装；{} 自动安装器即将接入，你也可以直接运行现有实例。",
-                    req.loader_type
-                ));
+                let lv = req
+                    .loader_version
+                    .as_deref()
+                    .filter(|s| !s.is_empty())
+                    .ok_or_else(|| format!("缺少 {} 版本号。", req.loader_type))?;
+                emit_prog(
+                    &format!("正在下载 {} {} 安装器...", req.loader_type, lv),
+                    22,
+                    None,
+                    None,
+                    None,
+                );
+
+                let (installer_urls, expected_prefix) = if req.loader_type == "forge" {
+                    let coord = format!("{}-{}", req.mc_version, lv);
+                    let urls = vec![
+                        format!(
+                            "https://bmclapi2.bangbang93.com/maven/net/minecraftforge/forge/{}/forge-{}-installer.jar",
+                            coord, coord
+                        ),
+                        format!(
+                            "https://maven.minecraftforge.net/net/minecraftforge/forge/{}/forge-{}-installer.jar",
+                            coord, coord
+                        ),
+                    ];
+                    (urls, format!("{}-forge-{}", req.mc_version, lv))
+                } else {
+                    let urls = vec![
+                        format!(
+                            "https://bmclapi2.bangbang93.com/maven/net/neoforged/neoforge/{}/neoforge-{}-installer.jar",
+                            lv, lv
+                        ),
+                        format!(
+                            "https://maven.neoforged.net/releases/net/neoforged/neoforge/{}/neoforge-{}-installer.jar",
+                            lv, lv
+                        ),
+                    ];
+                    (urls, format!("neoforge-{}", lv))
+                };
+
+                let tmp_dir = self
+                    .runtime_dir
+                    .parent()
+                    .unwrap_or(&self.runtime_dir)
+                    .join("cache");
+                let _ = fs::create_dir_all(&tmp_dir);
+                let installer_path =
+                    tmp_dir.join(format!("{}-{}-installer.jar", req.loader_type, lv));
+                download_to_path(&client, &installer_urls, &installer_path)
+                    .await
+                    .map_err(|e| format!("下载 {} 安装器失败：{}", req.loader_type, e))?;
+
+                // Forge/NeoForge installer requires launcher_profiles.json in game_dir
+                let profiles_path = game_dir.join("launcher_profiles.json");
+                if !profiles_path.exists() {
+                    let _ = fs::write(&profiles_path, r#"{"profiles":{},"version":3}"#);
+                }
+
+                // Pick matching Java (auto-download if missing)
+                let required_major = ver_json["javaVersion"]["majorVersion"]
+                    .as_u64()
+                    .unwrap_or(17) as u32;
+                let javas = self.detect_java();
+                let java_bin = if let Some(j) = javas
+                    .iter()
+                    .find(|j| j.major == required_major)
+                    .or_else(|| javas.iter().find(|j| j.major >= 17))
+                    .or_else(|| javas.first())
+                {
+                    j.path.clone()
+                } else {
+                    emit_prog(
+                        &format!("正在自动准备 Java {} 以运行安装器...", required_major),
+                        24,
+                        None,
+                        None,
+                        None,
+                    );
+                    let dl_major = if required_major >= 17 {
+                        required_major
+                    } else {
+                        17
+                    };
+                    self.download_java(app, dl_major).await?.path
+                };
+
+                emit_prog(
+                    &format!("正在安装 {} {}（约需 20～60 秒）...", req.loader_type, lv),
+                    26,
+                    None,
+                    None,
+                    None,
+                );
+                let mut cmd = Command::new(&java_bin);
+                if let Some(proxy_url) = crate::http::resolve_proxy_url() {
+                    if let Ok(parsed) = reqwest::Url::parse(&proxy_url) {
+                        if let Some(host) = parsed.host_str() {
+                            if let Some(port) = parsed.port() {
+                                cmd.arg(format!("-Dhttp.proxyHost={}", host));
+                                cmd.arg(format!("-Dhttp.proxyPort={}", port));
+                                cmd.arg(format!("-Dhttps.proxyHost={}", host));
+                                cmd.arg(format!("-Dhttps.proxyPort={}", port));
+                            }
+                        }
+                    }
+                }
+                cmd.args([
+                    "-jar",
+                    &installer_path.to_string_lossy(),
+                    "--installClient",
+                    &game_dir.to_string_lossy(),
+                ]);
+                #[cfg(target_os = "windows")]
+                {
+                    use std::os::windows::process::CommandExt;
+                    cmd.creation_flags(CREATE_NO_WINDOW);
+                }
+                let loader_label = req.loader_type.clone();
+                let output = tokio::task::spawn_blocking(move || cmd.output())
+                    .await
+                    .map_err(|e| format!("启动 {} 安装器失败：{}", loader_label, e))?
+                    .map_err(|e| format!("运行 {} 安装器失败：{}", loader_label, e))?;
+                let _ = fs::remove_file(&installer_path);
+                if !output.status.success() {
+                    let stderr = String::from_utf8_lossy(&output.stderr);
+                    let stdout = String::from_utf8_lossy(&output.stdout);
+                    let combined = format!("{}\n{}", stdout, stderr);
+                    let tail: String = combined
+                        .lines()
+                        .rev()
+                        .take(6)
+                        .collect::<Vec<_>>()
+                        .into_iter()
+                        .rev()
+                        .collect::<Vec<_>>()
+                        .join(" | ");
+                    return Err(format!("{} 安装器执行失败：{}", req.loader_type, tail));
+                }
+
+                let installed_id = {
+                    let exact = game_dir
+                        .join("versions")
+                        .join(&expected_prefix)
+                        .join(format!("{}.json", expected_prefix));
+                    if exact.exists() {
+                        expected_prefix.clone()
+                    } else {
+                        fs::read_dir(game_dir.join("versions"))
+                            .ok()
+                            .into_iter()
+                            .flatten()
+                            .flatten()
+                            .map(|e| e.file_name().to_string_lossy().to_string())
+                            .find(|n| {
+                                let nl = n.to_lowercase();
+                                nl.contains(&req.loader_type)
+                                    && nl.contains(&req.mc_version.to_lowercase())
+                                    && nl.contains(&lv.to_lowercase())
+                            })
+                            .unwrap_or(expected_prefix.clone())
+                    }
+                };
+
+                let installed_json_path = game_dir
+                    .join("versions")
+                    .join(&installed_id)
+                    .join(format!("{}.json", installed_id));
+                if !installed_json_path.exists() {
+                    return Err(format!(
+                        "{} 安装器已运行，但未找到生成的版本配置：{}",
+                        req.loader_type, installed_id
+                    ));
+                }
+
+                final_id = req
+                    .custom_name
+                    .as_deref()
+                    .map(Self::sanitize_instance_name)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| installed_id.clone());
+
+                if final_id != installed_id {
+                    let mut loader_json: Value = serde_json::from_str(
+                        &fs::read_to_string(&installed_json_path).map_err(|e| e.to_string())?,
+                    )
+                    .map_err(|e| e.to_string())?;
+                    loader_json["id"] = Value::String(final_id.clone());
+                    let target_dir = game_dir.join("versions").join(&final_id);
+                    fs::create_dir_all(&target_dir).map_err(|e| e.to_string())?;
+                    fs::write(
+                        target_dir.join(format!("{}.json", final_id)),
+                        serde_json::to_string_pretty(&loader_json).map_err(|e| e.to_string())?,
+                    )
+                    .map_err(|e| e.to_string())?;
+                    let _ = fs::remove_dir_all(game_dir.join("versions").join(&installed_id));
+                }
             }
 
             // Collect merged libraries
@@ -1297,13 +1503,15 @@ impl MinecraftService {
             let fabric_ver = index_json["dependencies"]["fabric-loader"]
                 .as_str()
                 .map(str::to_string);
-            let needs_other_loader = index_json["dependencies"]
-                .as_object()
-                .map(|m| {
-                    m.keys()
-                        .any(|k| k == "forge" || k == "neoforge" || k == "quilt-loader")
-                })
-                .unwrap_or(false);
+            let forge_ver = index_json["dependencies"]["forge"]
+                .as_str()
+                .map(str::to_string);
+            let neoforge_ver = index_json["dependencies"]["neoforge"]
+                .as_str()
+                .map(str::to_string);
+            let needs_quilt = index_json["dependencies"]
+                .get("quilt-loader")
+                .is_some();
 
             let inst_dir = game_dir.join("versions").join(&instance_id);
             fs::create_dir_all(&inst_dir).map_err(|e| e.to_string())?;
@@ -1412,15 +1620,20 @@ impl MinecraftService {
 
             let mut note = None;
             let mut created_inst = None;
-            if !mc_ver.is_empty() && !needs_other_loader {
+            if !mc_ver.is_empty() && !needs_quilt {
+                let (loader_type, loader_version) = if let Some(fv) = fabric_ver {
+                    ("fabric".to_string(), Some(fv))
+                } else if let Some(fv) = forge_ver {
+                    ("forge".to_string(), Some(fv))
+                } else if let Some(nv) = neoforge_ver {
+                    ("neoforge".to_string(), Some(nv))
+                } else {
+                    ("vanilla".to_string(), None)
+                };
                 let req = InstallVersionRequest {
                     mc_version: mc_ver.clone(),
-                    loader_type: if fabric_ver.is_some() {
-                        "fabric".to_string()
-                    } else {
-                        "vanilla".to_string()
-                    },
-                    loader_version: fabric_ver,
+                    loader_type,
+                    loader_version,
                     custom_name: Some(instance_id.clone()),
                 };
                 match self.install_version(app, req).await {
@@ -1429,9 +1642,9 @@ impl MinecraftService {
                         note = Some(format!("已下载 {} 个模组文件，但安装核心失败：{}", downloaded, e));
                     }
                 }
-            } else if needs_other_loader {
+            } else if needs_quilt {
                 note = Some(format!(
-                    "已解压配置并下载 {} 个模组文件；该整合包需要 Forge/NeoForge/Quilt 加载器（MC {}），请再补装对应加载器核心。",
+                    "已解压配置并下载 {} 个模组文件；该整合包需要 Quilt 加载器（MC {}），请补装对应核心。",
                     downloaded, mc_ver
                 ));
             }

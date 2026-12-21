@@ -1,6 +1,6 @@
 [package]
 name = "mypcl"
-version = "1.0.10"
+version = "1.0.11"
 description = "MYPCL - Lightweight cross-platform Minecraft launcher"
 edition = "2021"
 license = "MIT"
