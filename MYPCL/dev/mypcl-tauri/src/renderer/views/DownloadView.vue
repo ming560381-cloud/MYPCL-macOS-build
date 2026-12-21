@@ -20,7 +20,7 @@ import type {
   ModrinthProjectVersion,
   RemoteVersionItem,
 } from '@shared/types';
-import { getSelectedInstance, notify, store } from '../store';
+import { getSelectedInstance, notify, refreshInstances, store } from '../store';
 
 type ResourceTab = 'minecraft' | 'mod' | 'modpack' | 'datapack' | 'resourcepack' | 'shader';
 type CommunityType = 'mod' | 'modpack' | 'datapack' | 'resourcepack' | 'shader';
@@ -379,7 +379,12 @@ async function handleDownloadVersion(ver: ModrinthProjectVersion) {
       instanceId: inst?.id,
     });
     if (ptype === 'modpack') {
-      notify(`已下载整合包 ${res.fileName}（可在 MYPCL/modpacks 查看）`, 'success');
+      notify(`已下载整合包 ${res.fileName}，正在自动导入到版本选择...`, 'info');
+      const imp = await window.mypcl.minecraft.importModpack(res.savedPath);
+      await refreshInstances();
+      if (imp.note) notify(imp.note, 'warning');
+      else notify(`已成功导入整合包「${imp.instanceName}」（共 ${imp.downloadedFiles} 个文件）`, 'success');
+      store.activeTab = 'versions';
     } else if (ptype === 'mod') {
       notify(`已安装 ${res.fileName} 到「${inst?.name}」`, 'success');
     } else {
@@ -404,6 +409,7 @@ async function handleInstallLocalModpack() {
   if (!archive) return;
   try {
     const res = await window.mypcl.minecraft.importModpack(archive);
+    await refreshInstances();
     if (res.note) notify(res.note, 'warning');
     else notify(`已成功导入整合包「${res.instanceName}」（共 ${res.downloadedFiles} 个文件）`, 'success');
     store.activeTab = 'versions';
