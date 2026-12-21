@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { FolderOpen, RefreshCw, Trash2, Upload, Sparkles, Gamepad2, Gauge, Palette, Shirt, Network, ArrowUpCircle } from 'lucide-vue-next';
+import { FolderOpen, RefreshCw, Trash2, Upload, Sparkles, Gamepad2, Gauge, Palette, Shirt, Network, ArrowUpCircle, Plus, Check } from 'lucide-vue-next';
+import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import type { AccentPreset, SystemMemoryInfo, ThemeMode } from '@shared/types';
+import SkinMiniPreview from '../components/SkinMiniPreview.vue';
 import {
   getSelectedInstance,
   notify,
@@ -97,11 +99,29 @@ const offlineAccount = computed(
 const skinModel = ref<'default' | 'slim'>('default');
 const skinExists = ref(false);
 const skinBusy = ref(false);
+const skinLibrary = ref<Array<{
+  id: string;
+  name: string;
+  filePath: string;
+  dataUrl: string;
+  sizeBytes: number;
+  active: boolean;
+}>>([]);
+
+async function loadSkinLibrary() {
+  const user = offlineAccount.value?.username || '';
+  try {
+    skinLibrary.value = await window.mypcl.skin.listLibrary(user);
+  } catch {
+    skinLibrary.value = [];
+  }
+}
 
 async function loadOfflineSkinMeta() {
   if (!offlineAccount.value) {
     skinExists.value = false;
     await refreshOfflineSkin('');
+    await loadSkinLibrary();
     return;
   }
   try {
@@ -109,6 +129,7 @@ async function loadOfflineSkinMeta() {
     skinExists.value = info.exists;
     skinModel.value = info.model === 'slim' ? 'slim' : 'default';
     await refreshOfflineSkin(offlineAccount.value.username);
+    await loadSkinLibrary();
   } catch {
     skinExists.value = false;
   }
@@ -129,11 +150,71 @@ async function pickAndUploadSkin() {
     const info = await window.mypcl.skin.setOffline(user, png, skinModel.value);
     skinExists.value = info.exists;
     await refreshOfflineSkin(user);
-    notify(`已为离线账号「${user}」保存自定义皮肤`, 'success');
+    await loadSkinLibrary();
+    notify(`已为离线账号「${user}」保存并应用皮肤`, 'success');
   } catch (e: any) {
     notify(typeof e === 'string' ? e : e?.message || '上传皮肤失败', 'error');
   } finally {
     skinBusy.value = false;
+  }
+}
+
+async function importSkinsToLibrary() {
+  const user = offlineAccount.value?.username || '';
+  const picked = await openDialog({
+    directory: false,
+    multiple: true,
+    filters: [{ name: 'Minecraft 皮肤文件', extensions: ['png'] }],
+  });
+  const paths = Array.isArray(picked) ? picked : picked ? [picked] : [];
+  if (!paths.length) return;
+  skinBusy.value = true;
+  try {
+    skinLibrary.value = await window.mypcl.skin.importToLibrary(user, paths);
+    notify(`已导入 ${paths.length} 个皮肤到皮肤库`, 'success');
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || '导入皮肤失败', 'error');
+  } finally {
+    skinBusy.value = false;
+  }
+}
+
+async function applyLibrarySkin(item: { name: string; filePath: string }) {
+  const user = offlineAccount.value?.username;
+  if (!user) {
+    notify('请先在「启动」页创建一个离线账号', 'warning');
+    return;
+  }
+  skinBusy.value = true;
+  try {
+    const info = await window.mypcl.skin.setOffline(user, item.filePath, skinModel.value);
+    skinExists.value = info.exists;
+    await refreshOfflineSkin(user);
+    await loadSkinLibrary();
+    notify(`已切换为皮肤「${item.name}」`, 'success');
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || '切换皮肤失败', 'error');
+  } finally {
+    skinBusy.value = false;
+  }
+}
+
+async function deleteLibrarySkin(item: { name: string; filePath: string }) {
+  const user = offlineAccount.value?.username || '';
+  try {
+    skinLibrary.value = await window.mypcl.skin.deleteFromLibrary(user, item.filePath);
+    notify(`已从皮肤库移除「${item.name}」`, 'info');
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || '删除皮肤失败', 'error');
+  }
+}
+
+async function openSkinLibraryFolder() {
+  try {
+    const dir = await window.mypcl.skin.getLibraryDir();
+    await window.mypcl.window.openPath(dir);
+  } catch (e: any) {
+    notify(typeof e === 'string' ? e : e?.message || '打开皮肤目录失败', 'error');
   }
 }
 
@@ -154,7 +235,8 @@ async function clearOfflineSkin() {
   await window.mypcl.skin.clearOffline(offlineAccount.value.username);
   skinExists.value = false;
   await refreshOfflineSkin('');
-  notify('已清除离线自定义皮肤', 'info');
+  await loadSkinLibrary();
+  notify('已清除当前装备的离线皮肤', 'info');
 }
 
 async function setupCslForCurrentInstance() {
@@ -601,10 +683,18 @@ async function saveRelays() {
                   一键配置 CustomSkinLoader
                 </button>
                 <button
+                  type="button"
+                  class="btn-secondary h-8 px-3 text-xs"
+                  @click="openSkinLibraryFolder"
+                >
+                  <FolderOpen class="h-3.5 w-3.5" />
+                  皮肤目录
+                </button>
+                <button
                   v-if="skinExists"
                   type="button"
                   class="btn-secondary h-8 px-2.5 text-xs text-rose-500 hover:border-rose-500/40"
-                  title="清除皮肤"
+                  title="清除当前皮肤"
                   @click="clearOfflineSkin"
                 >
                   <Trash2 class="h-3.5 w-3.5" />
@@ -633,6 +723,75 @@ async function saveRelays() {
                   />
                   <span>纤细（Alex）</span>
                 </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Official-Launcher Style Skin Library Grid -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-500/12">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-semibold opacity-80">
+                皮肤库（{{ skinLibrary.length }}）
+              </div>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] opacity-65 transition hover:bg-slate-500/10 hover:opacity-100"
+                @click="loadSkinLibrary"
+              >
+                <RefreshCw class="h-3 w-3" />刷新列表
+              </button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-3">
+              <!-- Add New Skin Tile -->
+              <button
+                type="button"
+                class="flex h-[152px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-400/45 bg-white/40 text-xs opacity-75 transition hover:border-accent hover:bg-accent/5 hover:text-accent hover:opacity-100 dark:border-white/20 dark:bg-white/[0.02]"
+                :disabled="skinBusy"
+                @click="importSkinsToLibrary"
+              >
+                <div class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-500/10">
+                  <Plus class="h-5 w-5" />
+                </div>
+                <span class="font-medium">添加新皮肤</span>
+              </button>
+
+              <!-- Skin Cards -->
+              <div
+                v-for="item in skinLibrary"
+                :key="item.filePath"
+                class="group relative flex h-[152px] cursor-pointer flex-col items-center justify-between rounded-xl border p-2.5 transition"
+                :class="
+                  item.active
+                    ? 'border-accent bg-accent/10 shadow-[0_0_0_1px_rgb(var(--accent-rgb)/0.35)]'
+                    : 'border-slate-500/15 bg-white/55 hover:border-accent/50 hover:bg-accent/5 dark:bg-white/[0.03]'
+                "
+                @click="applyLibrarySkin(item)"
+              >
+                <!-- Active Badge -->
+                <span
+                  v-if="item.active"
+                  class="absolute left-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                >
+                  <Check class="h-2.5 w-2.5" />使用中
+                </span>
+
+                <!-- Delete Button on Hover -->
+                <button
+                  type="button"
+                  class="absolute right-1.5 top-1.5 rounded-md p-1 opacity-0 transition hover:bg-rose-500/15 hover:text-rose-500 group-hover:opacity-80"
+                  title="从皮肤库删除"
+                  @click.stop="deleteLibrarySkin(item)"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+
+                <div class="flex flex-1 items-center justify-center pt-2">
+                  <SkinMiniPreview :src="item.dataUrl" :slim="skinModel === 'slim'" />
+                </div>
+                <div class="w-full truncate text-center text-[11.5px] font-medium opacity-85" :title="item.name">
+                  {{ item.name }}
+                </div>
               </div>
             </div>
           </div>

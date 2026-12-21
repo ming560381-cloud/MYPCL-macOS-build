@@ -400,6 +400,41 @@ fn skin_clear_offline(state: State<'_, AppState>, username: String) -> OfflineSk
 }
 
 #[tauri::command]
+fn skin_get_library_dir(state: State<'_, AppState>) -> String {
+    state.mods_service.get_skin_library_dir()
+}
+
+#[tauri::command]
+fn skin_list_library(
+    state: State<'_, AppState>,
+    username: String,
+) -> Vec<mods::SkinLibraryItem> {
+    state.mods_service.list_skin_library(&username)
+}
+
+#[tauri::command]
+fn skin_import_to_library(
+    state: State<'_, AppState>,
+    username: String,
+    source_paths: Vec<String>,
+) -> Result<Vec<mods::SkinLibraryItem>, String> {
+    state
+        .mods_service
+        .import_skins_to_library(&username, source_paths)
+}
+
+#[tauri::command]
+fn skin_delete_from_library(
+    state: State<'_, AppState>,
+    username: String,
+    file_path: String,
+) -> Result<Vec<mods::SkinLibraryItem>, String> {
+    state
+        .mods_service
+        .delete_skin_from_library(&username, &file_path)
+}
+
+#[tauri::command]
 async fn skin_setup_csl(
     state: State<'_, AppState>,
     instance_id: String,
@@ -614,6 +649,10 @@ pub fn run() {
             skin_set_offline,
             skin_set_model,
             skin_clear_offline,
+            skin_get_library_dir,
+            skin_list_library,
+            skin_import_to_library,
+            skin_delete_from_library,
             skin_setup_csl,
             realms_list_worlds,
             realms_resolve_target_version,

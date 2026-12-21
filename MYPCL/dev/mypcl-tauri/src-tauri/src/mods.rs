@@ -14,6 +14,17 @@ use std::sync::Arc;
 
 const MODRINTH_API: &str = "https://api.modrinth.com/v2";
 
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SkinLibraryItem {
+    pub id: String,
+    pub name: String,
+    pub file_path: String,
+    pub data_url: String,
+    pub size_bytes: u64,
+    pub active: bool,
+}
+
 pub struct ModsService {
     paths: PortablePaths,
     config_store: Arc<ConfigStore>,
@@ -530,6 +541,38 @@ impl ModsService {
         fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let dest = dir.join(format!("{}.png", safe));
         fs::copy(src, &dest).map_err(|e| format!("保存皮肤文件失败：{}", e))?;
+
+        // Keep a copy inside skins/library/ if imported from outside MYPCL/skins/
+        let lib_dir = self.skin_library_dir();
+        let inside_skins = src
+            .canonicalize()
+            .ok()
+            .zip(dir.canonicalize().ok())
+            .map(|(s, d)| s.starts_with(d))
+            .unwrap_or(false);
+        if !inside_skins {
+            if let Ok(bytes) = fs::read(src) {
+                let src_hash = format!("{:x}", md5::compute(&bytes));
+                let exists_in_lib = fs::read_dir(&lib_dir)
+                    .ok()
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .any(|e| {
+                        fs::read(e.path())
+                            .map(|b| format!("{:x}", md5::compute(&b)) == src_hash)
+                            .unwrap_or(false)
+                    });
+                if !exists_in_lib {
+                    let fname = src
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("skin.png");
+                    let lib_dest = Self::unique_skin_dest(&lib_dir, fname);
+                    let _ = fs::write(lib_dest, &bytes);
+                }
+            }
+        }
         let norm_model = if model == "slim" { "slim" } else { "default" };
         fs::write(dir.join(format!("{}.model", safe)), norm_model.as_bytes())
             .map_err(|e| e.to_string())?;
@@ -579,6 +622,172 @@ impl ModsService {
             data_url: None,
             file_path: None,
         }
+    }
+
+    pub fn skin_library_dir(&self) -> PathBuf {
+        let dir = self.skins_dir().join("library");
+        let _ = fs::create_dir_all(&dir);
+        dir
+    }
+
+    pub fn get_skin_library_dir(&self) -> String {
+        self.skin_library_dir().to_string_lossy().to_string()
+    }
+
+    fn unique_skin_dest(dir: &Path, file_name: &str) -> PathBuf {
+        let candidate = dir.join(file_name);
+        if !candidate.exists() {
+            return candidate;
+        }
+        let stem = Path::new(file_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("skin");
+        let ext = Path::new(file_name)
+            .extension()
+            .and_then(|s| s.to_str())
+            .unwrap_or("png");
+        for i in 2..999 {
+            let next = dir.join(format!("{}_{}.{}", stem, i, ext));
+            if !next.exists() {
+                return next;
+            }
+        }
+        candidate
+    }
+
+    pub fn list_skin_library(&self, username: &str) -> Vec<SkinLibraryItem> {
+        let lib_dir = self.skin_library_dir();
+        let root_dir = self.skins_dir();
+        let safe_user = Self::safe_skin_name(username);
+        let active_bytes = fs::read(root_dir.join(format!("{}.png", safe_user))).ok();
+
+        let mut items: Vec<SkinLibraryItem> = Vec::new();
+        let mut seen_hashes: std::collections::HashSet<String> = std::collections::HashSet::new();
+
+        let mut push_from_dir = |dir: &Path, prefer_keep_even_if_active: bool| {
+            let Ok(entries) = fs::read_dir(dir) else {
+                return;
+            };
+            let mut files: Vec<PathBuf> = entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.is_file()
+                        && p.extension()
+                            .and_then(|s| s.to_str())
+                            .map(|ext| ext.eq_ignore_ascii_case("png"))
+                            .unwrap_or(false)
+                })
+                .collect();
+            files.sort_by(|a, b| a.file_name().cmp(&b.file_name()));
+
+            for path in files {
+                let Ok(bytes) = fs::read(&path) else {
+                    continue;
+                };
+                let hash = format!("{:x}", md5::compute(&bytes));
+                if !seen_hashes.insert(hash) {
+                    continue;
+                }
+                let file_name = path
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("skin.png")
+                    .to_string();
+                let name = path
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("skin")
+                    .to_string();
+                let active = active_bytes
+                    .as_ref()
+                    .map(|ab| ab == &bytes)
+                    .unwrap_or(false);
+                if !prefer_keep_even_if_active && active {
+                    // Already captured or only show non-library root file if not duplicated
+                }
+                let data_url = format!("data:image/png;base64,{}", BASE64_STD.encode(&bytes));
+                items.push(SkinLibraryItem {
+                    id: file_name,
+                    name,
+                    file_path: path.to_string_lossy().to_string(),
+                    data_url,
+                    size_bytes: bytes.len() as u64,
+                    active,
+                });
+            }
+        };
+
+        // Scan library/ first so user-friendly filenames (e.g. 明日香.png) take priority over mingf.png
+        push_from_dir(&lib_dir, true);
+        push_from_dir(&root_dir, true);
+        items
+    }
+
+    pub fn import_skins_to_library(
+        &self,
+        username: &str,
+        source_paths: Vec<String>,
+    ) -> Result<Vec<SkinLibraryItem>, String> {
+        let lib_dir = self.skin_library_dir();
+        for sp in source_paths {
+            let src = Path::new(&sp);
+            if !src.exists() {
+                continue;
+            }
+            let is_png = src
+                .extension()
+                .and_then(|s| s.to_str())
+                .map(|e| e.eq_ignore_ascii_case("png"))
+                .unwrap_or(false);
+            if !is_png {
+                continue;
+            }
+            let file_name = src
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or("skin.png");
+            // Avoid copying the exact same bytes twice
+            if let Ok(src_bytes) = fs::read(src) {
+                let src_hash = format!("{:x}", md5::compute(&src_bytes));
+                let dup = fs::read_dir(&lib_dir)
+                    .ok()
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                    .any(|e| {
+                        fs::read(e.path())
+                            .map(|b| format!("{:x}", md5::compute(&b)) == src_hash)
+                            .unwrap_or(false)
+                    });
+                if dup {
+                    continue;
+                }
+                let dest = Self::unique_skin_dest(&lib_dir, file_name);
+                fs::write(&dest, &src_bytes).map_err(|e| format!("导入皮肤失败：{}", e))?;
+            }
+        }
+        Ok(self.list_skin_library(username))
+    }
+
+    pub fn delete_skin_from_library(
+        &self,
+        username: &str,
+        file_path: &str,
+    ) -> Result<Vec<SkinLibraryItem>, String> {
+        let skins_root = self
+            .skins_dir()
+            .canonicalize()
+            .unwrap_or_else(|_| self.skins_dir());
+        let target = Path::new(file_path)
+            .canonicalize()
+            .map_err(|_| "皮肤文件不存在。".to_string())?;
+        if !target.starts_with(&skins_root) {
+            return Err("只能删除 MYPCL/skins/ 目录内的皮肤文件。".to_string());
+        }
+        fs::remove_file(&target).map_err(|e| format!("删除皮肤失败：{}", e))?;
+        Ok(self.list_skin_library(username))
     }
 
     pub async fn setup_custom_skin_loader(

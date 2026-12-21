@@ -167,6 +167,34 @@ export function createTauriApi(): MyPclApi {
         invoke<OfflineSkinInfo>('skin_set_model', { username, model }),
       clearOffline: (username: string) =>
         invoke<OfflineSkinInfo>('skin_clear_offline', { username }),
+      getLibraryDir: () => invoke<string>('skin_get_library_dir'),
+      listLibrary: (username: string) =>
+        invoke<Array<{
+          id: string;
+          name: string;
+          filePath: string;
+          dataUrl: string;
+          sizeBytes: number;
+          active: boolean;
+        }>>('skin_list_library', { username }),
+      importToLibrary: (username: string, sourcePaths: string[]) =>
+        invoke<Array<{
+          id: string;
+          name: string;
+          filePath: string;
+          dataUrl: string;
+          sizeBytes: number;
+          active: boolean;
+        }>>('skin_import_to_library', { username, sourcePaths }),
+      deleteFromLibrary: (username: string, filePath: string) =>
+        invoke<Array<{
+          id: string;
+          name: string;
+          filePath: string;
+          dataUrl: string;
+          sizeBytes: number;
+          active: boolean;
+        }>>('skin_delete_from_library', { username, filePath }),
       setupCustomSkinLoader: (opts) =>
         invoke<SkinSetupResult>('skin_setup_csl', {
           instanceId: opts.instanceId,

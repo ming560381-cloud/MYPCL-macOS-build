@@ -355,6 +355,31 @@ export interface MyPclApi {
     setOffline: (username: string, sourcePath: string, model: 'default' | 'slim') => Promise<OfflineSkinInfo>;
     setModel: (username: string, model: 'default' | 'slim') => Promise<OfflineSkinInfo>;
     clearOffline: (username: string) => Promise<OfflineSkinInfo>;
+    getLibraryDir: () => Promise<string>;
+    listLibrary: (username: string) => Promise<Array<{
+      id: string;
+      name: string;
+      filePath: string;
+      dataUrl: string;
+      sizeBytes: number;
+      active: boolean;
+    }>>;
+    importToLibrary: (username: string, sourcePaths: string[]) => Promise<Array<{
+      id: string;
+      name: string;
+      filePath: string;
+      dataUrl: string;
+      sizeBytes: number;
+      active: boolean;
+    }>>;
+    deleteFromLibrary: (username: string, filePath: string) => Promise<Array<{
+      id: string;
+      name: string;
+      filePath: string;
+      dataUrl: string;
+      sizeBytes: number;
+      active: boolean;
+    }>>;
     setupCustomSkinLoader: (opts: {
       instanceId: string;
       mcVersion: string;
