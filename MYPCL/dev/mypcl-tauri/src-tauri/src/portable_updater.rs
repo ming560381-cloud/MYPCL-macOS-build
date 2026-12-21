@@ -95,41 +95,59 @@ fn verify_minisign(bytes: &[u8], sig_b64: &str) -> Result<(), String> {
 }
 
 #[cfg(target_os = "windows")]
-fn ps_escape(s: &str) -> String {
-    s.replace('\'', "''")
-}
-
-#[cfg(target_os = "windows")]
 fn spawn_replace_and_relaunch(tmp_exe: &Path, target_exe: &Path) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
-    use std::process::Command;
+    use std::process::{Command, Stdio};
 
+    // Never combine CREATE_NO_WINDOW with DETACHED_PROCESS on Windows (Microsoft docs forbid it).
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    const DETACHED_PROCESS: u32 = 0x0000_0008;
 
-    let tmp_s = ps_escape(&tmp_exe.to_string_lossy());
-    let dst_s = ps_escape(&target_exe.to_string_lossy());
-    let script = format!(
-        "Start-Sleep -Milliseconds 900; \
-         for ($i = 0; $i -lt 40; $i++) {{ \
-           try {{ Move-Item -Force -LiteralPath '{tmp}' -Destination '{dst}'; break }} \
-           catch {{ Start-Sleep -Milliseconds 250 }} \
-         }}; \
-         if (Test-Path -LiteralPath '{dst}') {{ Start-Process -FilePath '{dst}' }}",
+    let bat_dir = tmp_exe
+        .parent()
+        .ok_or_else(|| "无法获取临时更新目录".to_string())?;
+    let bat_path = bat_dir.join(".apply-update.cmd");
+    let log_path = bat_dir.join("logs").join("update.log");
+    let _ = fs::create_dir_all(bat_dir.join("logs"));
+
+    let tmp_s = tmp_exe.to_string_lossy().replace('/', "\\");
+    let dst_s = target_exe.to_string_lossy().replace('/', "\\");
+    let log_s = log_path.to_string_lossy().replace('/', "\\");
+    let bat_s = bat_path.to_string_lossy().replace('/', "\\");
+
+    // Use ping for delay (works cleanly with redirected/no-console stdin; timeout fails there).
+    let bat_content = format!(
+        "@echo off\r\n\
+         chcp 65001 >nul\r\n\
+         echo [%date% %time%] Start portable update >> \"{log}\"\r\n\
+         ping -n 2 127.0.0.1 >nul\r\n\
+         set \"OK=0\"\r\n\
+         for /l %%i in (1,1,40) do (\r\n\
+           move /y \"{tmp}\" \"{dst}\" >nul 2>&1\r\n\
+           if not errorlevel 1 (\r\n\
+             set \"OK=1\"\r\n\
+             goto done\r\n\
+           )\r\n\
+           ping -n 2 127.0.0.1 >nul\r\n\
+         )\r\n\
+         :done\r\n\
+         echo [%date% %time%] Replace result OK=%OK% >> \"{log}\"\r\n\
+         if exist \"{dst}\" (\r\n\
+           start \"\" \"{dst}\"\r\n\
+         )\r\n\
+         del /q \"%~f0\" >nul 2>&1\r\n",
+        log = log_s,
         tmp = tmp_s,
         dst = dst_s
     );
+    fs::write(&bat_path, bat_content.as_bytes())
+        .map_err(|e| format!("写入更新脚本失败：{}", e))?;
 
-    Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-WindowStyle",
-            "Hidden",
-            "-Command",
-            &script,
-        ])
-        .creation_flags(CREATE_NO_WINDOW | DETACHED_PROCESS)
+    Command::new("cmd.exe")
+        .args(["/C", &bat_s])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
         .spawn()
         .map_err(|e| format!("启动原地更新替换进程失败：{}", e))?;
     Ok(())
