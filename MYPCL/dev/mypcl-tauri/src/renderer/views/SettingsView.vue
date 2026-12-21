@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { FolderOpen, RefreshCw, Trash2, Upload, Sparkles } from 'lucide-vue-next';
+import { FolderOpen, RefreshCw, Trash2, Upload, Sparkles, Gamepad2, Gauge, Palette, Shirt, Network, ArrowUpCircle } from 'lucide-vue-next';
 import type { AccentPreset, SystemMemoryInfo, ThemeMode } from '@shared/types';
 import {
   getSelectedInstance,
@@ -12,6 +12,17 @@ import {
   updateConfig,
 } from '../store';
 import { checkForUpdates, installPendingUpdate, updateState } from '../updater';
+
+type SettingsTab = 'runtime' | 'memory' | 'appearance' | 'skin' | 'network' | 'update';
+const activeSettingsTab = ref<SettingsTab>('runtime');
+const settingsNav: Array<{ id: SettingsTab; label: string; icon: any }> = [
+  { id: 'runtime', label: '运行环境', icon: Gamepad2 },
+  { id: 'memory', label: '游戏内存', icon: Gauge },
+  { id: 'appearance', label: '外观主题', icon: Palette },
+  { id: 'skin', label: '离线皮肤', icon: Shirt },
+  { id: 'network', label: '联机与下载', icon: Network },
+  { id: 'update', label: '版本更新', icon: ArrowUpCircle },
+];
 
 const presets: Array<{ id: AccentPreset; name: string; swatch: string }> = [
   { id: 'ice-blue', name: '冰川蓝', swatch: '#2585F5' },
@@ -249,448 +260,502 @@ async function saveRelays() {
 </script>
 
 <template>
-  <div class="flex h-full flex-col gap-4 overflow-y-auto pr-1">
-    <!-- Appearance -->
-    <div class="glass-card p-5 space-y-4">
-      <h3 class="text-sm font-bold">外观与主题</h3>
-      <div class="flex items-center justify-between">
-        <span class="text-xs opacity-75">配色模式</span>
-        <div class="inline-flex rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
-          <button
-            v-for="m in ([
-              { id: 'light', label: '浅色' },
-              { id: 'dark', label: '深色' },
-              { id: 'system', label: '跟随系统' },
-            ] as Array<{ id: ThemeMode; label: string }>)"
-            :key="m.id"
-            type="button"
-            class="rounded-lg px-3 py-1 transition"
-            :class="store.config?.themeMode === m.id ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
-            @click="updateConfig({ themeMode: m.id })"
-          >
-            {{ m.label }}
-          </button>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between">
-        <span class="text-xs opacity-75">主题强调色</span>
-        <div class="flex items-center gap-2">
-          <button
-            v-for="p in presets"
-            :key="p.id"
-            type="button"
-            class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition"
-            :class="
-              store.config?.accentPreset === p.id
-                ? 'border-accent bg-accent/10 font-medium'
-                : 'border-transparent bg-slate-500/5 opacity-75 hover:opacity-100'
-            "
-            @click="updateConfig({ accentPreset: p.id })"
-          >
-            <span class="h-3 w-3 rounded-full" :style="{ background: p.swatch }" />
-            {{ p.name }}
-          </button>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between gap-6">
-        <span class="text-xs opacity-75 whitespace-nowrap">卡片不透明度</span>
-        <input
-          type="range"
-          min="0.65"
-          max="1"
-          step="0.01"
-          class="flex-1 accent-accent"
-          :value="store.config?.glassOpacity ?? 0.88"
-          @input="(e) => updateConfig({ glassOpacity: Number((e.target as HTMLInputElement).value) })"
-        />
-        <span class="w-10 text-right font-mono text-xs opacity-75">
-          {{ Math.round((store.config?.glassOpacity ?? 0.88) * 100) }}%
-        </span>
-      </div>
-
-      <div class="flex items-center justify-between pt-1">
-        <div>
-          <div class="text-xs opacity-75">圣诞飘雪特效</div>
-          <div class="text-[11px] opacity-50">顶部积雪边缘与背景轻盈落雪</div>
-        </div>
-        <button
-          type="button"
-          class="relative h-6 w-11 rounded-full transition-colors duration-200"
-          :class="store.snowEnabled ? 'bg-accent' : 'bg-slate-400/35'"
-          @click="setSnowEnabled(!store.snowEnabled)"
-        >
-          <span
-            class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200"
-            :class="store.snowEnabled ? 'translate-x-5' : 'translate-x-0'"
-          />
-        </button>
-      </div>
-    </div>
-
-    <!-- Game & Java -->
-    <div class="glass-card p-5 space-y-4">
-      <h3 class="text-sm font-bold">游戏与运行环境</h3>
-
-      <div class="grid grid-cols-[110px_1fr_auto] items-center gap-3">
-        <span class="text-xs opacity-75">游戏目录</span>
-        <input :value="store.config?.gameDir" readonly class="input-field font-mono text-xs" />
-        <button type="button" class="btn-secondary px-3 py-2 text-xs" @click="pickGameDir">
-          <FolderOpen class="h-3.5 w-3.5" />选择
-        </button>
-      </div>
-
-      <div class="grid grid-cols-[110px_1fr_auto_auto] items-center gap-2.5">
-        <span class="text-xs opacity-75">Java 路径</span>
-        <select
-          :value="store.config?.javaPath || ''"
-          class="input-field font-mono text-xs"
-          @change="(e) => updateConfig({ javaPath: (e.target as HTMLSelectElement).value })"
-        >
-          <option value="">自动选择推荐 Java</option>
-          <option v-for="j in store.javas" :key="j.path" :value="j.path">
-            Java {{ j.major }} ({{ j.version }}) - {{ j.path }}
-          </option>
-        </select>
-        <button type="button" class="btn-secondary px-3 py-2 text-xs" @click="pickJava">浏览</button>
-        <button type="button" class="btn-secondary p-2" @click="rescanJava">
-          <RefreshCw class="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      <!-- Java 8 / 17 / 21 / 25 一键管理 -->
-      <div class="grid grid-cols-4 gap-2.5 pt-1">
-        <div
-          v-for="item in managedJavaMajors"
-          :key="item.major"
-          class="flex flex-col justify-between rounded-xl border border-slate-500/12 bg-white/50 p-3 dark:bg-white/[0.03]"
-        >
-          <div>
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-bold">Java {{ item.major }}</span>
-              <span
-                v-if="findInstalledJava(item.major)"
-                class="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
-              >
-                已安装
-              </span>
-              <span
-                v-else
-                class="rounded-full bg-slate-500/15 px-1.5 py-0.5 text-[10px] opacity-65"
-              >
-                未安装
-              </span>
-            </div>
-            <div class="mt-0.5 text-[10.5px] opacity-55">{{ item.hint }}</div>
-          </div>
-          <div class="mt-2.5">
-            <div
-              v-if="findInstalledJava(item.major)"
-              class="truncate font-mono text-[10.5px] opacity-65"
-              :title="findInstalledJava(item.major)?.path"
-            >
-              {{ findInstalledJava(item.major)?.version }}
-            </div>
-            <button
-              v-else
-              type="button"
-              class="btn-secondary h-7 w-full rounded-lg text-[11px]"
-              :disabled="downloadingJavaMajor !== null"
-              @click="handleDownloadJava(item.major)"
-            >
-              {{ downloadingJavaMajor === item.major ? '下载中...' : '一键下载' }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center justify-between">
-        <span class="text-xs opacity-75">下载镜像源</span>
-        <div class="inline-flex rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
-          <button
-            type="button"
-            class="rounded-lg px-3 py-1 transition"
-            :class="store.config?.downloadMirror === 'bmclapi' ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
-            @click="updateConfig({ downloadMirror: 'bmclapi' })"
-          >
-            BMCLAPI（国内高速）
-          </button>
-          <button
-            type="button"
-            class="rounded-lg px-3 py-1 transition"
-            :class="store.config?.downloadMirror === 'official' ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
-            @click="updateConfig({ downloadMirror: 'official' })"
-          >
-            Mojang 官方源
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 游戏内存（实时自适应调控） -->
-    <div class="glass-card p-5 space-y-4">
-      <h3 class="text-sm font-bold text-accent">游戏内存</h3>
-
-      <div class="space-y-3 text-[13.5px]">
-        <label class="flex cursor-pointer items-center gap-2.5">
-          <input
-            v-model="memoryMode"
-            type="radio"
-            value="auto"
-            class="h-4 w-4 accent-accent"
-          />
-          <span>自动配置</span>
-          <span class="text-xs opacity-55">
-            （根据当前可用内存动态分配，当前预计 {{ formatGb(autoMemoryMb) }}）
-          </span>
-        </label>
-
-        <div class="flex items-center gap-4">
-          <label class="flex shrink-0 cursor-pointer items-center gap-2.5">
-            <input
-              v-model="memoryMode"
-              type="radio"
-              value="custom"
-              class="h-4 w-4 accent-accent"
-            />
-            <span>自定义</span>
-          </label>
-          <input
-            v-model.number="maxRamGb"
-            type="range"
-            min="0.5"
-            :max="maxAllowedGb"
-            step="0.5"
-            :disabled="memoryMode !== 'custom'"
-            class="flex-1 accent-accent disabled:opacity-40"
-          />
-          <span class="w-16 text-right font-mono text-xs font-semibold opacity-75">
-            {{ maxRamGb.toFixed(1) }} GB
-          </span>
-        </div>
-
-        <label class="flex cursor-pointer items-center gap-2.5 pt-0.5">
-          <input
-            v-model="memoryOptimize"
-            type="checkbox"
-            class="h-4 w-4 rounded accent-accent"
-          />
-          <span>启动游戏前进行内存优化</span>
-        </label>
-      </div>
-
-      <!-- Segmented Live Memory Bar -->
-      <div class="pt-1 space-y-1.5">
-        <div class="flex items-end justify-between text-[12px]">
-          <div>
-            <div class="opacity-60">已使用内存</div>
-            <div class="mt-0.5 text-[15px] font-semibold tracking-tight">
-              {{ formatGb(memInfo.usedMb) }} / {{ formatGb(memInfo.totalMb) }}
-            </div>
-          </div>
-          <div class="text-right">
-            <div class="opacity-60">游戏分配</div>
-            <div class="mt-0.5 text-[15px] font-semibold text-accent">
-              {{ formatGb(effectiveMemoryMb) }}
-            </div>
-          </div>
-        </div>
-        <div class="flex h-2 w-full overflow-hidden rounded-full bg-slate-500/15">
-          <div
-            class="h-full bg-accent transition-all duration-500"
-            :style="{ width: `${usedPct}%` }"
-          />
-          <div
-            class="h-full transition-all duration-500"
-            :style="{
-              width: `${allocPct}%`,
-              background: 'rgb(var(--accent-soft-rgb) / 0.55)',
-            }"
-          />
-        </div>
-      </div>
-    </div>
-
-    <!-- 离线皮肤（CustomSkinLoader） -->
-    <div class="glass-card p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-bold text-accent">离线皮肤（CustomSkinLoader）</h3>
-          <p class="mt-0.5 text-[11px] opacity-55">
-            上传 PNG 皮肤并自动同步到已配置 CustomSkinLoader 的加载器实例，启动页头像同步更新。
-          </p>
-        </div>
+  <div class="flex h-full min-h-0 gap-4 overflow-hidden">
+    <!-- Left Sidebar Navigation -->
+    <aside
+      class="glass-card flex w-[164px] shrink-0 flex-col gap-1 self-stretch p-2.5"
+    >
+      <button
+        v-for="item in settingsNav"
+        :key="item.id"
+        type="button"
+        class="relative flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] transition"
+        :class="
+          activeSettingsTab === item.id
+            ? 'bg-accent/12 font-semibold text-accent'
+            : 'opacity-75 hover:bg-slate-500/8 hover:opacity-100'
+        "
+        @click="activeSettingsTab = item.id"
+      >
         <span
-          v-if="offlineAccount"
-          class="rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-medium text-accent"
-        >
-          {{ offlineAccount.username }}
-        </span>
-      </div>
+          v-if="activeSettingsTab === item.id"
+          class="absolute left-1 top-1/2 h-4 w-1 -translate-y-1/2 rounded-full bg-accent"
+        />
+        <component :is="item.icon" class="h-4 w-4 shrink-0" />
+        <span>{{ item.label }}</span>
+      </button>
+    </aside>
 
-      <div class="flex items-center gap-5">
-        <!-- Crisp Pixelated Head Preview -->
-        <div
-          class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-500/15 bg-white/50 shadow-sm dark:bg-black/25"
-        >
-          <img
-            v-if="store.offlineSkinDataUrl"
-            :src="store.offlineSkinDataUrl"
-            alt="离线皮肤预览"
-            class="h-full w-full object-cover"
-            style="image-rendering: pixelated"
+    <!-- Right Content Pane -->
+    <section class="flex-1 min-w-0 overflow-y-auto pr-1 space-y-4 pb-2">
+      <!-- ==================== 运行环境 ==================== -->
+      <template v-if="activeSettingsTab === 'runtime'">
+        <!-- Game & Java -->
+        <div class="glass-card p-5 space-y-4">
+          <h3 class="text-sm font-bold text-accent">游戏与运行环境</h3>
+
+          <div class="grid grid-cols-[96px_1fr_auto] items-center gap-3">
+            <span class="text-xs opacity-75">游戏目录</span>
+            <input :value="store.config?.gameDir" readonly class="input-field font-mono text-xs" />
+            <button type="button" class="btn-secondary px-3 py-2 text-xs" @click="pickGameDir">
+              <FolderOpen class="h-3.5 w-3.5" />选择
+            </button>
+          </div>
+
+          <div class="grid grid-cols-[96px_1fr_auto_auto] items-center gap-2.5">
+            <span class="text-xs opacity-75">游戏 Java</span>
+            <select
+              :value="store.config?.javaPath || ''"
+              class="input-field font-mono text-xs"
+              @change="(e) => updateConfig({ javaPath: (e.target as HTMLSelectElement).value })"
+            >
+              <option value="">自动选择合适的 Java</option>
+              <option v-for="j in store.javas" :key="j.path" :value="j.path">
+                Java {{ j.major }} ({{ j.version }}) - {{ j.path }}
+              </option>
+            </select>
+            <button type="button" class="btn-secondary px-3 py-2 text-xs" @click="pickJava">浏览</button>
+            <button type="button" class="btn-secondary p-2" title="重新搜索 Java" @click="rescanJava">
+              <RefreshCw class="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <!-- Java 8 / 17 / 21 / 25 一键管理 -->
+          <div class="grid grid-cols-4 gap-2.5 pt-1">
+            <div
+              v-for="item in managedJavaMajors"
+              :key="item.major"
+              class="flex flex-col justify-between rounded-xl border border-slate-500/12 bg-white/50 p-3 dark:bg-white/[0.03]"
+            >
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold">Java {{ item.major }}</span>
+                  <span
+                    v-if="findInstalledJava(item.major)"
+                    class="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+                  >
+                    已安装
+                  </span>
+                  <span
+                    v-else
+                    class="rounded-full bg-slate-500/15 px-1.5 py-0.5 text-[10px] opacity-65"
+                  >
+                    未安装
+                  </span>
+                </div>
+                <div class="mt-0.5 text-[10.5px] opacity-55">{{ item.hint }}</div>
+              </div>
+              <div class="mt-2.5">
+                <div
+                  v-if="findInstalledJava(item.major)"
+                  class="truncate font-mono text-[10.5px] opacity-65"
+                  :title="findInstalledJava(item.major)?.path"
+                >
+                  {{ findInstalledJava(item.major)?.version }}
+                </div>
+                <button
+                  v-else
+                  type="button"
+                  class="btn-secondary h-7 w-full rounded-lg text-[11px]"
+                  :disabled="downloadingJavaMajor !== null"
+                  @click="handleDownloadJava(item.major)"
+                >
+                  {{ downloadingJavaMajor === item.major ? '下载中...' : '一键下载' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== 游戏内存 ==================== -->
+      <template v-else-if="activeSettingsTab === 'memory'">
+        <!-- 游戏内存（实时自适应调控） -->
+        <div class="glass-card p-5 space-y-4">
+          <h3 class="text-sm font-bold text-accent">游戏内存</h3>
+
+          <div class="space-y-3 text-[13.5px]">
+            <label class="flex cursor-pointer items-center gap-2.5">
+              <input
+                v-model="memoryMode"
+                type="radio"
+                value="auto"
+                class="h-4 w-4 accent-accent"
+              />
+              <span>自动配置</span>
+              <span class="text-xs opacity-55">
+                （根据当前可用内存动态分配，当前预计 {{ formatGb(autoMemoryMb) }}）
+              </span>
+            </label>
+
+            <div class="flex items-center gap-4">
+              <label class="flex shrink-0 cursor-pointer items-center gap-2.5">
+                <input
+                  v-model="memoryMode"
+                  type="radio"
+                  value="custom"
+                  class="h-4 w-4 accent-accent"
+                />
+                <span>自定义</span>
+              </label>
+              <input
+                v-model.number="maxRamGb"
+                type="range"
+                min="0.5"
+                :max="maxAllowedGb"
+                step="0.5"
+                :disabled="memoryMode !== 'custom'"
+                class="flex-1 accent-accent disabled:opacity-40"
+              />
+              <span class="w-16 text-right font-mono text-xs font-semibold opacity-75">
+                {{ maxRamGb.toFixed(1) }} GB
+              </span>
+            </div>
+
+            <label class="flex cursor-pointer items-center gap-2.5 pt-0.5">
+              <input
+                v-model="memoryOptimize"
+                type="checkbox"
+                class="h-4 w-4 rounded accent-accent"
+              />
+              <span>启动游戏前进行内存优化</span>
+            </label>
+          </div>
+
+          <!-- Segmented Live Memory Bar -->
+          <div class="pt-1 space-y-1.5">
+            <div class="flex items-end justify-between text-[12px]">
+              <div>
+                <div class="opacity-60">已使用内存</div>
+                <div class="mt-0.5 text-[15px] font-semibold tracking-tight">
+                  {{ formatGb(memInfo.usedMb) }} / {{ formatGb(memInfo.totalMb) }}
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="opacity-60">游戏分配</div>
+                <div class="mt-0.5 text-[15px] font-semibold text-accent">
+                  {{ formatGb(effectiveMemoryMb) }}
+                </div>
+              </div>
+            </div>
+            <div class="flex h-2 w-full overflow-hidden rounded-full bg-slate-500/15">
+              <div
+                class="h-full bg-accent transition-all duration-500"
+                :style="{ width: `${usedPct}%` }"
+              />
+              <div
+                class="h-full transition-all duration-500"
+                :style="{
+                  width: `${allocPct}%`,
+                  background: 'rgb(var(--accent-soft-rgb) / 0.55)',
+                }"
+              />
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== 外观主题 ==================== -->
+      <template v-else-if="activeSettingsTab === 'appearance'">
+        <!-- Appearance -->
+        <div class="glass-card p-5 space-y-4">
+          <h3 class="text-sm font-bold text-accent">外观与主题</h3>
+          <div class="flex items-center justify-between">
+            <span class="text-xs opacity-75">配色模式</span>
+            <div class="inline-flex rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
+              <button
+                v-for="m in ([
+                  { id: 'light', label: '浅色' },
+                  { id: 'dark', label: '深色' },
+                  { id: 'system', label: '跟随系统' },
+                ] as Array<{ id: ThemeMode; label: string }>)"
+                :key="m.id"
+                type="button"
+                class="rounded-lg px-3 py-1 transition"
+                :class="store.config?.themeMode === m.id ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
+                @click="updateConfig({ themeMode: m.id })"
+              >
+                {{ m.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <span class="shrink-0 text-xs opacity-75">主题强调色</span>
+            <div class="flex flex-wrap justify-end items-center gap-1.5">
+              <button
+                v-for="p in presets"
+                :key="p.id"
+                type="button"
+                class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition"
+                :class="
+                  store.config?.accentPreset === p.id
+                    ? 'border-accent bg-accent/10 font-medium'
+                    : 'border-transparent bg-slate-500/5 opacity-75 hover:opacity-100'
+                "
+                @click="updateConfig({ accentPreset: p.id })"
+              >
+                <span class="h-3 w-3 rounded-full" :style="{ background: p.swatch }" />
+                {{ p.name }}
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-6">
+            <span class="text-xs opacity-75 whitespace-nowrap">卡片不透明度</span>
+            <input
+              type="range"
+              min="0.65"
+              max="1"
+              step="0.01"
+              class="flex-1 accent-accent"
+              :value="store.config?.glassOpacity ?? 0.88"
+              @input="(e) => updateConfig({ glassOpacity: Number((e.target as HTMLInputElement).value) })"
+            />
+            <span class="w-10 text-right font-mono text-xs opacity-75">
+              {{ Math.round((store.config?.glassOpacity ?? 0.88) * 100) }}%
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <div>
+              <div class="text-xs opacity-75">圣诞飘雪特效</div>
+              <div class="text-[11px] opacity-50">顶部积雪边缘、背景落雪与启动页圣诞装饰</div>
+            </div>
+            <button
+              type="button"
+              class="relative h-6 w-11 rounded-full transition-colors duration-200"
+              :class="store.snowEnabled ? 'bg-accent' : 'bg-slate-400/35'"
+              @click="setSnowEnabled(!store.snowEnabled)"
+            >
+              <span
+                class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200"
+                :class="store.snowEnabled ? 'translate-x-5' : 'translate-x-0'"
+              />
+            </button>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== 离线皮肤 ==================== -->
+      <template v-else-if="activeSettingsTab === 'skin'">
+        <!-- 离线皮肤（CustomSkinLoader） -->
+        <div class="glass-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-accent">离线皮肤（CustomSkinLoader）</h3>
+              <p class="mt-0.5 text-[11px] opacity-55">
+                上传 PNG 皮肤并自动同步到已配置 CustomSkinLoader 的加载器实例，启动页头像同步更新。
+              </p>
+            </div>
+            <span
+              v-if="offlineAccount"
+              class="rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-medium text-accent"
+            >
+              {{ offlineAccount.username }}
+            </span>
+          </div>
+
+          <div class="flex items-center gap-5">
+            <!-- Crisp Pixelated Head Preview -->
+            <div
+              class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-500/15 bg-white/50 shadow-sm dark:bg-black/25"
+            >
+              <img
+                v-if="store.offlineSkinDataUrl"
+                :src="store.offlineSkinDataUrl"
+                alt="离线皮肤预览"
+                class="h-full w-full object-cover"
+                style="image-rendering: pixelated"
+              />
+              <svg v-else viewBox="0 0 8 8" class="h-full w-full opacity-85" shape-rendering="crispEdges">
+                <rect width="8" height="8" fill="#f3d4be" />
+                <rect x="0" y="0" width="8" height="2" fill="#e58742" />
+                <rect x="0" y="2" width="3" height="1" fill="#e58742" />
+                <rect x="1" y="4" width="1" height="1" fill="#f8fafc" />
+                <rect x="2" y="4" width="1" height="1" fill="#3a7d3a" />
+                <rect x="5" y="4" width="1" height="1" fill="#3a7d3a" />
+                <rect x="6" y="4" width="1" height="1" fill="#f8fafc" />
+                <rect x="3" y="6" width="2" height="1" fill="#e6b09a" />
+              </svg>
+            </div>
+
+            <div class="flex-1 space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  class="btn-primary h-8 px-3.5 text-xs"
+                  :disabled="skinBusy || !offlineAccount"
+                  @click="pickAndUploadSkin"
+                >
+                  <Upload class="h-3.5 w-3.5" />
+                  {{ skinExists ? '更换皮肤 PNG' : '选择 / 上传皮肤 (.png)' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn-secondary h-8 px-3.5 text-xs"
+                  :disabled="skinBusy || !offlineAccount"
+                  @click="setupCslForCurrentInstance"
+                >
+                  <Sparkles class="h-3.5 w-3.5" />
+                  一键配置 CustomSkinLoader
+                </button>
+                <button
+                  v-if="skinExists"
+                  type="button"
+                  class="btn-secondary h-8 px-2.5 text-xs text-rose-500 hover:border-rose-500/40"
+                  title="清除皮肤"
+                  @click="clearOfflineSkin"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div class="flex items-center gap-3 text-xs">
+                <span class="opacity-65">手臂模型：</span>
+                <label class="flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="csl-model"
+                    :checked="skinModel === 'default'"
+                    class="accent-accent"
+                    @change="changeSkinModel('default')"
+                  />
+                  <span>经典粗臂（Steve）</span>
+                </label>
+                <label class="flex cursor-pointer items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="csl-model"
+                    :checked="skinModel === 'slim'"
+                    class="accent-accent"
+                    @change="changeSkinModel('slim')"
+                  />
+                  <span>纤细（Alex）</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 text-[11px] leading-relaxed opacity-65">
+            <div>
+              哪里找现成皮肤：去
+              <button
+                type="button"
+                class="text-accent hover:underline font-medium"
+                @click="openLink('https://namemc.com/minecraft-skins')"
+              >
+                NameMC
+              </button>、
+              <button
+                type="button"
+                class="text-accent hover:underline font-medium"
+                @click="openLink('https://littleskin.cn/')"
+              >
+                LittleSkin
+              </button>
+              或
+              <button
+                type="button"
+                class="text-accent hover:underline font-medium"
+                @click="openLink('https://www.minecraftskins.com/')"
+              >
+                MinecraftSkins
+              </button>
+              搜喜欢的角色，点下载得到 <code>.png</code> 后直接上传到 MYPCL 即可！
+            </div>
+            <div class="opacity-80">
+              皮肤保存在便携目录 <code>MYPCL\skins\</code>；点击「一键配置 CustomSkinLoader」会自动为当前选中的 Fabric / Forge / NeoForge 实例下载安装模组并写入本地皮肤配置（联机时双方均装有 CustomSkinLoader 可互相看见，纯净原版不支持加载该模组）。
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- ==================== 联机与下载 ==================== -->
+      <template v-else-if="activeSettingsTab === 'network'">
+        <!-- 下载镜像源 -->
+        <div class="glass-card p-5">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-bold text-accent">下载镜像源</h3>
+              <p class="mt-0.5 text-[11px] opacity-55">
+                国内网络推荐使用 BMCLAPI，若某资源异常会自动回退至 Mojang 官方源。
+              </p>
+            </div>
+            <div class="inline-flex shrink-0 rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
+              <button
+                type="button"
+                class="rounded-lg px-3 py-1 transition"
+                :class="store.config?.downloadMirror === 'bmclapi' ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
+                @click="updateConfig({ downloadMirror: 'bmclapi' })"
+              >
+                BMCLAPI（国内高速）
+              </button>
+              <button
+                type="button"
+                class="rounded-lg px-3 py-1 transition"
+                :class="store.config?.downloadMirror === 'official' ? 'bg-white dark:bg-slate-800 shadow-sm text-accent' : 'opacity-70'"
+                @click="updateConfig({ downloadMirror: 'official' })"
+              >
+                Mojang 官方源
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- EasyTier Relays -->
+        <div class="glass-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-accent">EasyTier 联机中继节点</h3>
+            <button type="button" class="btn-secondary px-3 py-1.5 text-xs" @click="saveRelays">保存节点</button>
+          </div>
+          <textarea
+            v-model="relayText"
+            rows="3"
+            class="input-field font-mono text-xs resize-none"
+            placeholder="每行一个节点地址，如 tcp://public.easytier.top:11010"
           />
-          <svg v-else viewBox="0 0 8 8" class="h-full w-full opacity-85" shape-rendering="crispEdges">
-            <rect width="8" height="8" fill="#f3d4be" />
-            <rect x="0" y="0" width="8" height="2" fill="#e58742" />
-            <rect x="0" y="2" width="3" height="1" fill="#e58742" />
-            <rect x="1" y="4" width="1" height="1" fill="#f8fafc" />
-            <rect x="2" y="4" width="1" height="1" fill="#3a7d3a" />
-            <rect x="5" y="4" width="1" height="1" fill="#3a7d3a" />
-            <rect x="6" y="4" width="1" height="1" fill="#f8fafc" />
-            <rect x="3" y="6" width="2" height="1" fill="#e6b09a" />
-          </svg>
-        </div>
-
-        <div class="flex-1 space-y-2.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="btn-primary h-8 px-3.5 text-xs"
-              :disabled="skinBusy || !offlineAccount"
-              @click="pickAndUploadSkin"
-            >
-              <Upload class="h-3.5 w-3.5" />
-              {{ skinExists ? '更换皮肤 PNG' : '选择 / 上传皮肤 (.png)' }}
-            </button>
-            <button
-              type="button"
-              class="btn-secondary h-8 px-3.5 text-xs"
-              :disabled="skinBusy || !offlineAccount"
-              @click="setupCslForCurrentInstance"
-            >
-              <Sparkles class="h-3.5 w-3.5" />
-              一键配置 CustomSkinLoader
-            </button>
-            <button
-              v-if="skinExists"
-              type="button"
-              class="btn-secondary h-8 px-2.5 text-xs text-rose-500 hover:border-rose-500/40"
-              title="清除皮肤"
-              @click="clearOfflineSkin"
-            >
-              <Trash2 class="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div class="flex items-center gap-3 text-xs">
-            <span class="opacity-65">手臂模型：</span>
-            <label class="flex cursor-pointer items-center gap-1.5">
-              <input
-                type="radio"
-                name="csl-model"
-                :checked="skinModel === 'default'"
-                class="accent-accent"
-                @change="changeSkinModel('default')"
-              />
-              <span>经典粗臂（Steve）</span>
-            </label>
-            <label class="flex cursor-pointer items-center gap-1.5">
-              <input
-                type="radio"
-                name="csl-model"
-                :checked="skinModel === 'slim'"
-                class="accent-accent"
-                @change="changeSkinModel('slim')"
-              />
-              <span>纤细（Alex）</span>
-            </label>
+          <div class="text-[11px] opacity-55">
+            支持填写自建 EasyTier 节点（与 macOS 好友保持一致即可极速直连）。
           </div>
         </div>
-      </div>
+      </template>
 
-      <div class="space-y-1.5 text-[11px] leading-relaxed opacity-65">
-        <div>
-          哪里找现成皮肤：去
-          <button
-            type="button"
-            class="text-accent hover:underline font-medium"
-            @click="openLink('https://namemc.com/minecraft-skins')"
-          >
-            NameMC
-          </button>、
-          <button
-            type="button"
-            class="text-accent hover:underline font-medium"
-            @click="openLink('https://littleskin.cn/')"
-          >
-            LittleSkin
-          </button>
-          或
-          <button
-            type="button"
-            class="text-accent hover:underline font-medium"
-            @click="openLink('https://www.minecraftskins.com/')"
-          >
-            MinecraftSkins
-          </button>
-          搜喜欢的角色，点下载得到 <code>.png</code> 后直接上传到 MYPCL 即可！
-        </div>
-        <div class="opacity-80">
-          皮肤保存在便携目录 <code>MYPCL\skins\</code>；点击「一键配置 CustomSkinLoader」会自动为当前选中的 Fabric / Forge / NeoForge 实例下载安装模组并写入本地皮肤配置（联机时双方均装有 CustomSkinLoader 可互相看见，纯净原版不支持加载该模组）。
-        </div>
-      </div>
-    </div>
-
-    <!-- EasyTier Relays -->
-    <div class="glass-card p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-bold">EasyTier 联机中继节点</h3>
-        <button type="button" class="btn-secondary px-3 py-1.5 text-xs" @click="saveRelays">保存节点</button>
-      </div>
-      <textarea
-        v-model="relayText"
-        rows="3"
-        class="input-field font-mono text-xs resize-none"
-        placeholder="每行一个节点地址，如 tcp://public.easytier.top:11010"
-      />
-      <div class="text-[11px] opacity-55">
-        支持填写自建 EasyTier 节点（与 macOS 好友保持一致即可极速直连）。
-      </div>
-    </div>
-
-    <!-- 版本与自动更新 -->
-    <div class="glass-card p-5">
-      <div class="flex items-center justify-between gap-4">
-        <div>
-          <h3 class="text-sm font-bold text-accent">版本与自动更新</h3>
-          <div class="mt-0.5 text-xs opacity-65">
-            当前版本 <code>v{{ store.appVersion }}</code>
-            <span v-if="updateState.statusText"> · {{ updateState.statusText }}</span>
+      <!-- ==================== 版本更新 ==================== -->
+      <template v-else>
+        <!-- 版本与自动更新 -->
+        <div class="glass-card p-5">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <h3 class="text-sm font-bold text-accent">版本与自动更新</h3>
+              <div class="mt-0.5 text-xs opacity-65">
+                当前版本 <code>v{{ store.appVersion }}</code>
+                <span v-if="updateState.statusText"> · {{ updateState.statusText }}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                v-if="updateState.available"
+                type="button"
+                class="btn-primary px-3.5 py-2 text-xs"
+                :disabled="updateState.downloading"
+                @click="installPendingUpdate"
+              >
+                {{ updateState.downloading ? `下载中 ${updateState.progress}%` : `更新至 v${updateState.version}` }}
+              </button>
+              <button
+                type="button"
+                class="btn-secondary px-3.5 py-2 text-xs"
+                :disabled="updateState.checking || updateState.downloading"
+                @click="checkForUpdates(false)"
+              >
+                <RefreshCw class="h-3.5 w-3.5" :class="updateState.checking ? 'animate-spin' : ''" />
+                检查更新
+              </button>
+            </div>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button
-            v-if="updateState.available"
-            type="button"
-            class="btn-primary px-3.5 py-2 text-xs"
-            :disabled="updateState.downloading"
-            @click="installPendingUpdate"
-          >
-            {{ updateState.downloading ? `下载中 ${updateState.progress}%` : `更新至 v${updateState.version}` }}
-          </button>
-          <button
-            type="button"
-            class="btn-secondary px-3.5 py-2 text-xs"
-            :disabled="updateState.checking || updateState.downloading"
-            @click="checkForUpdates(false)"
-          >
-            <RefreshCw class="h-3.5 w-3.5" :class="updateState.checking ? 'animate-spin' : ''" />
-            检查更新
-          </button>
-        </div>
-      </div>
-    </div>
+      </template>
+    </section>
   </div>
 </template>
