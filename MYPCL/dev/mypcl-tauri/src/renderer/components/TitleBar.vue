@@ -60,8 +60,9 @@ const editingInstanceName = computed(() => {
     class="drag-region relative z-30 flex h-[54px] shrink-0 items-center justify-between overflow-hidden px-4"
     :class="[
       isMac ? 'pl-20' : '',
-      isSubpage ? 'bg-accent text-white shadow-sm' : '',
+      isSubpage ? 'foil-flow text-white shadow-sm' : '',
     ]"
+    :style="isSubpage ? { background: 'var(--accent-grad, rgb(var(--accent-rgb)))' } : undefined"
   >
     <SnowOverlay v-if="store.snowEnabled" mode="header" :on-accent="isSubpage" />
     <!-- Subpage Back Header (版本设置 / 版本选择) -->
@@ -126,12 +127,12 @@ const editingInstanceName = computed(() => {
       class="no-drag relative flex items-center rounded-full p-1 bg-white/55 dark:bg-white/[0.06] border border-white/75 dark:border-white/10 shadow-sm backdrop-blur-md"
     >
       <div
-        class="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm"
+        class="foil-flow pointer-events-none absolute top-1 bottom-1 left-1 rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm"
         :style="{
           width: '84px',
           transform: `translateX(${activeIndex * 84}px)`,
           background:
-            'linear-gradient(135deg, rgb(var(--accent-soft-rgb)), rgb(var(--accent-rgb)))',
+            'var(--accent-grad, linear-gradient(135deg, rgb(var(--accent-soft-rgb)), rgb(var(--accent-rgb))))',
         }"
       />
       <button
@@ -141,7 +142,7 @@ const editingInstanceName = computed(() => {
         class="relative z-10 flex w-[84px] items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-medium transition-colors duration-200"
         :class="
           store.activeTab === tab.id
-            ? 'text-white'
+            ? 'nav-pill-active-text text-white'
             : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
         "
         @click="store.activeTab = tab.id"

@@ -194,8 +194,8 @@ onBeforeUnmount(() => {
 
             <!-- Holographic Card Preview -->
             <div
-              class="foil-flow foil-sheen mx-auto flex h-[136px] w-[240px] flex-col justify-between rounded-xl border border-white/55 p-3.5 text-left shadow-xl"
-              :style="{ background: currentReveal.grad, boxShadow: `0 16px 36px -8px ${currentReveal.glow}` }"
+              class="foil-flow foil-sheen relative mx-auto flex h-[136px] w-[240px] flex-col justify-between rounded-xl border border-white/55 p-3.5 text-left shadow-xl"
+              :style="{ backgroundImage: currentReveal.grad, boxShadow: `0 16px 36px -8px ${currentReveal.glow}` }"
             >
               <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
               <div class="relative z-10 flex items-center justify-between">

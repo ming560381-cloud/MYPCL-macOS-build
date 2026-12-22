@@ -398,7 +398,8 @@ async function saveRelays() {
       >
         <span
           v-if="activeSettingsTab === item.id"
-          class="absolute left-1 top-1/2 h-4 w-1 -translate-y-1/2 rounded-full bg-accent"
+          class="foil-flow absolute left-1 top-1/2 h-4 w-1 -translate-y-1/2 rounded-full"
+          :style="{ background: 'var(--accent-grad, rgb(var(--accent-rgb)))' }"
         />
         <component :is="item.icon" class="h-4 w-4 shrink-0" />
         <span>{{ item.label }}</span>
@@ -578,7 +579,7 @@ async function saveRelays() {
       <template v-else-if="activeSettingsTab === 'appearance'">
         <!-- Appearance -->
         <div class="glass-card p-5 space-y-4">
-          <h3 class="text-sm font-bold text-accent">外观与主题</h3>
+          <h3 class="prestige-heading inline-block text-sm font-bold">外观与主题</h3>
           <div class="flex items-center justify-between">
             <span class="text-xs opacity-75">配色模式</span>
             <div class="inline-flex rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
@@ -661,18 +662,30 @@ async function saveRelays() {
                 <template v-if="isThemeUnlocked(card.id)">
                   <div
                     class="foil-flow foil-sheen pointer-events-none absolute inset-0"
-                    :style="{ background: card.grad }"
+                    :style="{ backgroundImage: card.grad }"
                   />
-                  <div class="prism-mesh pointer-events-none absolute inset-0 opacity-70" />
+                  <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
+                  <span
+                    class="star-twinkle pointer-events-none absolute right-2.5 bottom-7 text-[11px] drop-shadow"
+                    :style="{ color: card.sparkle }"
+                  >✦</span>
+                  <span
+                    class="star-twinkle pointer-events-none absolute right-7 top-2.5 text-[9px] drop-shadow"
+                    style="animation-delay: 0.75s"
+                    :style="{ color: card.sparkle }"
+                  >✧</span>
                   <div
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/15 to-slate-950/10"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent"
+                  />
+                  <div
+                    class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/35"
                   />
                 </template>
                 <!-- Locked Etched Silhouette -->
                 <template v-else>
                   <div
                     class="pointer-events-none absolute inset-0 opacity-[0.14] grayscale"
-                    :style="{ background: card.grad }"
+                    :style="{ backgroundImage: card.grad }"
                   />
                 </template>
 
@@ -770,11 +783,25 @@ async function saveRelays() {
               <template v-if="isThemeUnlocked('genesis')">
                 <div
                   class="foil-flow foil-sheen pointer-events-none absolute inset-0"
-                  :style="{ background: GENESIS_THEME.grad }"
+                  :style="{ backgroundImage: GENESIS_THEME.grad }"
                 />
-                <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
+                <div class="prism-mesh pointer-events-none absolute inset-0 opacity-80" />
+                <span
+                  class="star-twinkle pointer-events-none absolute left-[48%] top-2 text-xs text-amber-100 drop-shadow"
+                >✦</span>
+                <span
+                  class="star-twinkle pointer-events-none absolute right-[24%] bottom-2 text-[11px] text-white drop-shadow"
+                  style="animation-delay: 0.65s"
+                >✦</span>
+                <span
+                  class="star-twinkle pointer-events-none absolute left-[22%] bottom-1.5 text-[10px] text-cyan-100 drop-shadow"
+                  style="animation-delay: 1.2s"
+                >✧</span>
                 <div
-                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/55 via-slate-950/20 to-slate-950/45"
+                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/48 via-slate-950/12 to-slate-950/38"
+                />
+                <div
+                  class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-amber-100/50"
                 />
               </template>
 
@@ -892,7 +919,8 @@ async function saveRelays() {
             <button
               type="button"
               class="relative h-6 w-11 rounded-full transition-colors duration-200"
-              :class="store.snowEnabled ? 'bg-accent' : 'bg-slate-400/35'"
+              :class="store.snowEnabled ? 'foil-flow' : 'bg-slate-400/35'"
+              :style="store.snowEnabled ? { background: 'var(--accent-grad, rgb(var(--accent-rgb)))' } : undefined"
               @click="setSnowEnabled(!store.snowEnabled)"
             >
               <span

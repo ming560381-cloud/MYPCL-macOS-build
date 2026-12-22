@@ -108,30 +108,52 @@
   100% { transform: rotate(360deg); }
 }
 
+@keyframes sparklePop {
+  0%, 100% { opacity: 0.28; transform: scale(0.75); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+
 .foil-flow {
   background-size: 280% 280% !important;
-  animation: foilShift 4.8s ease infinite;
+  animation: foilShift 4.6s ease infinite;
 }
 
 .foil-sheen {
-  position: relative;
   overflow: hidden;
 }
 .foil-sheen::after {
   content: '';
   position: absolute;
   inset: 0;
-  width: 44%;
+  width: 46%;
   background: linear-gradient(
     105deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.08) 28%,
-    rgba(255, 255, 255, 0.58) 50%,
-    rgba(255, 255, 255, 0.08) 72%,
+    rgba(255, 255, 255, 0.1) 26%,
+    rgba(255, 255, 255, 0.68) 50%,
+    rgba(255, 255, 255, 0.1) 74%,
     transparent 100%
   );
-  animation: foilSweep 3.6s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
+  animation: foilSweep 3.4s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
   pointer-events: none;
+}
+
+.star-twinkle {
+  animation: sparklePop 2.1s ease-in-out infinite;
+}
+
+[data-accent='genesis'] .nav-pill-active-text {
+  color: #2b1d08 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.prestige-heading {
+  background: var(--accent-grad, rgb(var(--accent-rgb)));
+  background-size: 240% 240%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: foilShift 5s ease infinite;
 }
 
 .prism-mesh {
@@ -195,9 +217,9 @@ html.dark .app-canvas {
 [data-accent='abyss'] .app-canvas,
 [data-accent='genesis'] .app-canvas {
   background:
-    radial-gradient(ellipse 72% 60% at 8% 0%, rgb(var(--accent-soft-rgb) / 0.26), transparent 60%),
-    radial-gradient(ellipse 66% 58% at 94% 96%, rgb(var(--accent-deep-rgb) / 0.22), transparent 58%),
-    radial-gradient(ellipse 52% 48% at 55% 45%, rgb(var(--accent-rgb) / 0.12), transparent 62%),
+    radial-gradient(ellipse 72% 60% at 8% 0%, rgb(var(--accent-soft-rgb) / 0.28), transparent 60%),
+    radial-gradient(ellipse 66% 58% at 94% 96%, rgb(var(--accent-deep-rgb) / 0.24), transparent 58%),
+    radial-gradient(ellipse 52% 48% at 55% 45%, rgb(var(--accent-rgb) / 0.14), transparent 62%),
     linear-gradient(155deg, #f6f9ff 0%, #edf2fc 52%, #f4f6fd 100%);
 }
 html.dark[data-accent='holo'] .app-canvas,
@@ -260,6 +282,32 @@ html.dark .canvas-grid {
       0 14px 36px -16px rgba(0, 0, 0, 0.6),
       0 1px 0 rgba(255, 255, 255, 0.08) inset;
     color: #f1f5f9;
+  }
+
+  /* Subtle prestige foil border rim on all glass cards */
+  [data-accent='holo'] .glass-card,
+  [data-accent='gold'] .glass-card,
+  [data-accent='enchant'] .glass-card,
+  [data-accent='diamond'] .glass-card,
+  [data-accent='corona'] .glass-card,
+  [data-accent='abyss'] .glass-card,
+  [data-accent='genesis'] .glass-card {
+    border-color: rgb(var(--accent-rgb) / 0.28);
+    box-shadow:
+      0 12px 34px -16px var(--accent-glow, rgb(var(--accent-rgb) / 0.35)),
+      0 1px 0 rgba(255, 255, 255, 0.92) inset;
+  }
+  html.dark[data-accent='holo'] .glass-card,
+  html.dark[data-accent='gold'] .glass-card,
+  html.dark[data-accent='enchant'] .glass-card,
+  html.dark[data-accent='diamond'] .glass-card,
+  html.dark[data-accent='corona'] .glass-card,
+  html.dark[data-accent='abyss'] .glass-card,
+  html.dark[data-accent='genesis'] .glass-card {
+    border-color: rgb(var(--accent-soft-rgb) / 0.26);
+    box-shadow:
+      0 14px 40px -16px var(--accent-glow, rgb(var(--accent-rgb) / 0.38)),
+      0 1px 0 rgba(255, 255, 255, 0.1) inset;
   }
 
   .glass-card-hover:hover {

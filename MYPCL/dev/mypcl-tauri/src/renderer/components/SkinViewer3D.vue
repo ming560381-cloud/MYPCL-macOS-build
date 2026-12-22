@@ -494,45 +494,66 @@ onBeforeUnmount(() => {
         class="pointer-events-none absolute bottom-[44px] h-[16px] w-[112px] rounded-full bg-slate-900/20 blur-md dark:bg-black/45"
       />
 
-      <!-- Exclusive Genesis Rotating Celestial Star Ring -->
+      <!-- Exclusive Genesis Flat Celestial Star Pedestal Ring (under feet, behind character) -->
       <div
         v-if="store.config?.accentPreset === 'genesis'"
-        class="pointer-events-none absolute bottom-[12px] flex h-[176px] w-[176px] items-center justify-center"
-        style="transform: rotateX(70deg)"
+        class="pointer-events-none absolute bottom-[52px] z-0 flex h-[220px] w-[220px] items-center justify-center"
+        style="transform: translateY(50%) perspective(520px) rotateX(75deg)"
       >
+        <!-- Soft radial aura on floor -->
         <div
-          class="relative h-full w-full rounded-full"
-          style="animation: genesisSpin 9s linear infinite"
+          class="absolute inset-0 rounded-full opacity-55 blur-md"
+          style="
+            background: radial-gradient(
+              circle,
+              rgba(253, 224, 71, 0.35) 0%,
+              rgba(249, 168, 212, 0.28) 42%,
+              rgba(103, 232, 249, 0.16) 66%,
+              transparent 76%
+            );
+          "
+        />
+        <!-- Rotating celestial double ring & orbiting star nodes -->
+        <div
+          class="relative h-[196px] w-[196px] rounded-full"
+          style="animation: genesisSpin 12s linear infinite"
         >
+          <!-- Outer iridescent rim -->
           <div
             class="absolute inset-0 rounded-full"
             style="
               background: conic-gradient(
                 from 0deg,
-                #fde68a,
-                #f9a8d4,
-                #c4b5fd,
-                #67e8f9,
-                #fef08a,
-                #f0abfc,
-                #fde68a
+                rgba(253, 230, 138, 0.95),
+                rgba(249, 168, 212, 0.9),
+                rgba(196, 181, 253, 0.9),
+                rgba(103, 232, 249, 0.95),
+                rgba(254, 240, 138, 0.95),
+                rgba(240, 171, 252, 0.9),
+                rgba(253, 230, 138, 0.95)
               );
-              -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
-              mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
-              filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.7));
+              -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+              filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.8));
             "
           />
+          <!-- Inner dashed rune ring -->
+          <div
+            class="absolute inset-[14px] rounded-full border border-dashed border-amber-200/75"
+            style="box-shadow: 0 0 12px rgba(253, 224, 71, 0.4) inset"
+          />
+          <!-- 4 tiny flat diamond star nodes -->
           <span
-            class="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-amber-100 shadow-[0_0_12px_4px_rgba(253,224,71,0.9)]"
+            class="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-amber-100 shadow-[0_0_12px_4px_rgba(253,224,71,0.95)]"
           />
           <span
-            class="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-cyan-100 shadow-[0_0_10px_3px_rgba(103,232,249,0.9)]"
+            class="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-cyan-100 shadow-[0_0_12px_4px_rgba(103,232,249,0.95)]"
           />
           <span
-            class="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pink-100 shadow-[0_0_10px_3px_rgba(249,168,212,0.9)]"
+            class="absolute left-0 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-pink-100 shadow-[0_0_10px_3px_rgba(249,168,212,0.95)]"
           />
           <span
-            class="absolute right-0 top-1/2 h-2 w-2 translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-100 shadow-[0_0_10px_3px_rgba(196,181,253,0.9)]"
+            class="absolute right-0 top-1/2 h-1.5 w-1.5 translate-x-1/2 -translate-y-1/2 rotate-45 bg-violet-100 shadow-[0_0_10px_3px_rgba(196,181,253,0.95)]"
           />
         </div>
       </div>
