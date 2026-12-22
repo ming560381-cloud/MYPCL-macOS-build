@@ -429,7 +429,7 @@ async function saveRelays() {
         class="relative flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-[13.5px] transition"
         :class="
           activeSettingsTab === item.id
-            ? 'bg-accent/12 font-semibold text-accent'
+            ? 'bg-accent/15 font-semibold text-accent'
             : 'opacity-75 hover:bg-slate-500/8 hover:opacity-100'
         "
         @click="activeSettingsTab = item.id"
@@ -483,7 +483,7 @@ async function saveRelays() {
             <div
               v-for="item in managedJavaMajors"
               :key="item.major"
-              class="flex flex-col justify-between rounded-xl border border-slate-500/12 bg-white/50 p-3 dark:bg-white/[0.03]"
+              class="flex flex-col justify-between rounded-xl border border-slate-500/15 bg-white/50 p-3 dark:bg-white/[0.03]"
             >
               <div>
                 <div class="flex items-center justify-between gap-1">
@@ -652,8 +652,8 @@ async function saveRelays() {
                 class="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition"
                 :class="
                   store.config?.accentPreset === p.id
-                    ? 'border-accent bg-accent/12 font-semibold shadow-sm'
-                    : 'border-slate-500/12 bg-slate-500/5 opacity-80 hover:opacity-100 hover:border-accent/40'
+                    ? 'border-accent bg-accent/15 font-semibold shadow-sm'
+                    : 'border-slate-500/15 bg-slate-500/5 opacity-80 hover:opacity-100 hover:border-accent/40'
                 "
                 @click="selectThemePreset(p.id)"
               >
@@ -714,9 +714,9 @@ async function saveRelays() {
                       background: `radial-gradient(circle 110px at ${cardTilt[card.id].gx}% ${cardTilt[card.id].gy}%, rgba(255,255,255,0.28), transparent 68%)`,
                     }"
                   />
-                  <div
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/82 via-slate-950/28 to-slate-950/15"
-                  />
+                <div
+                  class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-slate-950/15"
+                />
                   <div
                     class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/25"
                   />
@@ -815,7 +815,7 @@ async function saveRelays() {
               ]"
               :style="
                 isThemeUnlocked('genesis')
-                  ? getHoloCardStyle('genesis', '#fde047', GENESIS_THEME.glow, store.config?.accentPreset === 'genesis', true)
+                  ? getHoloCardStyle('genesis', '#d4af63', GENESIS_THEME.glow, store.config?.accentPreset === 'genesis', true)
                   : undefined
               "
               :title="isThemeUnlocked('genesis') ? GENESIS_THEME.desc : GENESIS_THEME.clue"
@@ -840,10 +840,10 @@ async function saveRelays() {
                   }"
                 />
                 <div
-                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/78 via-slate-950/38 to-slate-950/62"
+                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/80 via-slate-950/40 to-slate-950/60"
                 />
                 <div
-                  class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-amber-200/45"
+                  class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-amber-200/55"
                 />
               </template>
 
@@ -929,7 +929,7 @@ async function saveRelays() {
           <div class="flex items-center justify-between gap-5 pt-2 border-t border-slate-500/10">
             <span class="text-xs opacity-75 whitespace-nowrap">卡片不透明度</span>
             <div class="relative flex flex-1 items-center h-6">
-              <div class="pointer-events-none absolute inset-x-0 h-[6px] overflow-hidden rounded-full bg-slate-400/22 dark:bg-white/12">
+              <div class="pointer-events-none absolute inset-x-0 h-[6px] overflow-hidden rounded-full bg-slate-400/20 dark:bg-white/15">
                 <div
                   class="foil-flow h-full rounded-full transition-all duration-75"
                   :style="{
@@ -987,7 +987,7 @@ async function saveRelays() {
             </div>
             <span
               v-if="offlineAccount"
-              class="rounded-full bg-accent/12 px-2.5 py-0.5 text-[11px] font-medium text-accent"
+              class="rounded-full bg-accent/15 px-2.5 py-0.5 text-[11px] font-medium text-accent"
             >
               {{ offlineAccount.username }}
             </span>
@@ -1083,7 +1083,7 @@ async function saveRelays() {
           </div>
 
           <!-- Official-Launcher Style Skin Library Grid -->
-          <div class="space-y-2.5 pt-2 border-t border-slate-500/12">
+          <div class="space-y-2.5 pt-2 border-t border-slate-500/15">
             <div class="flex items-center justify-between">
               <div class="text-xs font-semibold opacity-80">
                 皮肤库（{{ skinLibrary.length }}）

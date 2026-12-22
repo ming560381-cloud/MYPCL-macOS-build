@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Pause, Play, RotateCcw, Shirt, Footprints } from 'lucide-vue-next';
+import { Pause, Play, RotateCcw, Shirt, Footprints, Crown } from 'lucide-vue-next';
 import { store } from '../store';
 import { getPrestigeMeta } from '../achievements';
 
@@ -469,12 +469,18 @@ onBeforeUnmount(() => {
       class="pointer-events-none absolute left-[18%] top-[24%] h-[130px] w-[130px] rounded-full bg-amber-300/15 blur-[42px]"
     />
 
-    <!-- Subtle Top-Right Prestige Theme Stage Badge (high contrast in both light & dark) -->
+    <!-- Subtle Top-Right Prestige Theme Stage Badge (fixed valid Tailwind v3 opacity) -->
     <div
       v-if="prestigeMeta"
-      class="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/72 dark:text-slate-100"
+      class="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-100"
+      :style="
+        prestigeMeta.id === 'genesis'
+          ? { borderColor: 'rgba(212, 175, 99, 0.55)' }
+          : undefined
+      "
     >
-      <span :style="{ color: prestigeMeta.main }">✦</span>
+      <Crown v-if="prestigeMeta.id === 'genesis'" class="h-3 w-3 text-amber-600 dark:text-amber-300" />
+      <span v-else :style="{ color: prestigeMeta.main }">✦</span>
       <span>{{ prestigeMeta.name }}</span>
     </div>
 
@@ -856,9 +862,14 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <!-- Minimal Floating Glass Control Pill -->
+    <!-- Minimal Floating Glass Control Pill (fixed valid Tailwind v3 opacity) -->
     <div
-      class="mb-4 flex items-center gap-2 rounded-full border border-slate-900/10 bg-white/82 px-3.5 py-1.5 text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/74 dark:text-slate-100"
+      class="mb-4 flex items-center gap-2 rounded-full border border-slate-900/10 bg-white/80 px-3.5 py-1.5 text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/75 dark:text-slate-100"
+      :style="
+        prestigeMeta?.id === 'genesis'
+          ? { borderColor: 'rgba(212, 175, 99, 0.55)' }
+          : undefined
+      "
     >
       <span
         class="h-2 w-2 rounded-full"

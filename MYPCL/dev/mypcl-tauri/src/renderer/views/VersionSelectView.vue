@@ -191,7 +191,7 @@ onMounted(async () => {
   <div class="grid h-full grid-cols-[260px_1fr]">
     <!-- Left Folder List Rail -->
     <aside
-      class="flex flex-col border-r border-slate-500/12 bg-white/86 py-5 overflow-y-auto dark:bg-slate-900/60"
+      class="flex flex-col border-r border-slate-500/15 bg-white/85 py-5 overflow-y-auto dark:bg-slate-900/60"
     >
       <div class="px-5 pb-2 text-[12px] font-medium opacity-55">文件夹列表</div>
 
@@ -238,7 +238,7 @@ onMounted(async () => {
         </div>
       </div>
 
-      <div class="mx-5 my-4 h-px bg-slate-500/12" />
+      <div class="mx-5 my-4 h-px bg-slate-500/15" />
 
       <div class="px-5 pb-2 text-[12px] font-medium opacity-55">添加或导入</div>
 
@@ -311,7 +311,7 @@ onMounted(async () => {
         <!-- 常规版本 -->
         <section
           v-if="regularVersions.length"
-          class="rounded-xl border border-white/85 bg-white/88 shadow-sm overflow-hidden dark:border-white/10 dark:bg-slate-900/70"
+          class="rounded-xl border border-white/85 bg-white/90 shadow-sm overflow-hidden dark:border-white/10 dark:bg-slate-900/70"
         >
           <button
             type="button"
@@ -365,7 +365,7 @@ onMounted(async () => {
         <!-- Mod 加载器版本 -->
         <section
           v-if="moddedVersions.length"
-          class="rounded-xl border border-white/85 bg-white/88 shadow-sm overflow-hidden dark:border-white/10 dark:bg-slate-900/70"
+          class="rounded-xl border border-white/85 bg-white/90 shadow-sm overflow-hidden dark:border-white/10 dark:bg-slate-900/70"
         >
           <button
             type="button"
@@ -417,7 +417,7 @@ onMounted(async () => {
         <!-- 无效版本 -->
         <section
           v-if="invalidVersions.length"
-          class="rounded-xl border border-rose-500/20 bg-white/88 shadow-sm overflow-hidden dark:bg-slate-900/70"
+          class="rounded-xl border border-rose-500/20 bg-white/90 shadow-sm overflow-hidden dark:bg-slate-900/70"
         >
           <button
             type="button"

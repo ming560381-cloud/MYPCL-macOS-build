@@ -13,6 +13,7 @@ import {
   Minus,
   Square,
   X,
+  Crown,
 } from 'lucide-vue-next';
 import { getSelectedInstance, store, updateConfig, type NavTab } from '../store';
 import { getPrestigeMeta } from '../achievements';
@@ -130,18 +131,24 @@ const editingInstanceName = computed(() => {
         >
           MYPCL
         </span>
-        <span
-          v-if="prestigeMeta"
-          class="rounded border px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider bg-white/75 text-slate-800 border-slate-900/12 dark:bg-slate-900/75 dark:text-slate-100 dark:border-white/15"
-        >
-          {{ prestigeMeta.rarity.split(' ')[0] }}
-        </span>
+        <!-- Exclusive minimal champagne-gold crown ONLY for the ultimate hidden theme -->
+        <Crown
+          v-if="prestigeMeta?.id === 'genesis'"
+          class="h-4 w-4 text-amber-600 dark:text-amber-300"
+          :stroke-width="2"
+          title="星穹创世"
+        />
       </div>
     </div>
 
     <!-- Center Pill Navigation -->
     <nav
-      class="no-drag relative flex items-center rounded-full p-1 bg-white/80 dark:bg-slate-900/72 border border-slate-900/10 dark:border-white/14 shadow-sm backdrop-blur-md"
+      class="no-drag relative flex items-center rounded-full p-1 bg-white/80 dark:bg-slate-900/75 border border-slate-900/10 dark:border-white/15 shadow-sm backdrop-blur-md"
+      :style="
+        prestigeMeta?.id === 'genesis'
+          ? { borderColor: 'rgba(212, 175, 99, 0.45)' }
+          : undefined
+      "
     >
       <div
         class="foil-flow pointer-events-none absolute top-1 bottom-1 left-1 rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm"
@@ -159,12 +166,12 @@ const editingInstanceName = computed(() => {
         class="relative z-10 flex w-[84px] items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-medium transition-colors duration-200"
         :class="
           store.activeTab === tab.id
-            ? 'nav-pill-active-text text-white'
+            ? 'nav-pill-active-text'
             : 'text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
         "
         :style="
           store.activeTab === tab.id
-            ? { color: '#ffffff' }
+            ? { color: prestigeMeta?.id === 'genesis' ? '#f5deb3' : '#ffffff' }
             : undefined
         "
         @click="store.activeTab = tab.id"

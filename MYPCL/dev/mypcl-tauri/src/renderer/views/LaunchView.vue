@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   ChevronDown,
+  Crown,
   Download,
   FolderOpen,
   Link2,
@@ -332,6 +333,11 @@ onBeforeUnmount(() => {
     <!-- Left Minimal Launch Panel -->
     <aside
       class="glass-card relative flex h-full flex-col items-center justify-between overflow-hidden px-7 py-6"
+      :style="
+        prestigeMeta?.id === 'genesis'
+          ? { borderColor: 'rgba(212, 175, 99, 0.55)' }
+          : undefined
+      "
     >
       <!-- Prestige Top Flowing Accent Strip -->
       <div
@@ -350,17 +356,24 @@ onBeforeUnmount(() => {
         <span class="pointer-events-none absolute bottom-2.5 right-3 text-xs text-fuchsia-400/50">⌟</span>
       </template>
 
-      <!-- Prestige Rarity Header Strip (high contrast in both light & dark) -->
+      <!-- Minimal Gallery Edition Caption (no gacha SR/SSR/UR/LEGEND tags) -->
       <div
         v-if="prestigeMeta"
-        class="relative z-10 flex w-full items-center justify-between text-[10px]"
+        class="relative z-10 flex w-full items-center justify-between text-[11px]"
       >
         <span
-          class="rounded-full border border-slate-900/10 bg-slate-900/5 px-2.5 py-0.5 font-bold tracking-wider text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-slate-100"
+          class="inline-flex items-center gap-1 font-medium tracking-wide"
+          :class="
+            prestigeMeta.id === 'genesis'
+              ? 'text-amber-700 dark:text-amber-200'
+              : 'text-slate-600 dark:text-slate-300'
+          "
         >
-          {{ prestigeMeta.rarity }}
+          <Crown v-if="prestigeMeta.id === 'genesis'" class="h-3 w-3" />
+          <span v-else class="opacity-70">✦</span>
+          <span>{{ prestigeMeta.rarity }} · {{ prestigeMeta.name }}</span>
         </span>
-        <span class="font-mono text-slate-500 dark:text-slate-400">{{ prestigeMeta.code }}</span>
+        <span class="text-[10.5px] text-slate-400 dark:text-slate-500">{{ prestigeMeta.code }}</span>
       </div>
 
       <!-- Top Auth Mode Pill Switch -->
@@ -520,7 +533,7 @@ onBeforeUnmount(() => {
                   class="group flex items-center justify-between rounded-lg px-2.5 py-2 text-[13px] transition cursor-pointer"
                   :class="
                     acc.id === displayAccount?.id
-                      ? 'bg-accent/12 text-accent font-medium'
+                      ? 'bg-accent/15 text-accent font-medium'
                       : 'hover:bg-slate-500/10'
                   "
                   @click="handleSelectAccount(acc.id)"
@@ -591,16 +604,25 @@ onBeforeUnmount(() => {
             class="group relative flex h-[64px] w-full flex-col items-center justify-center rounded-[10px] transition-all duration-150 active:scale-[0.985] disabled:opacity-55 disabled:pointer-events-none"
             :class="
               prestigeMeta
-                ? 'foil-flow foil-sheen border border-white/40 font-bold shadow-lg hover:brightness-105'
+                ? prestigeMeta.id === 'genesis'
+                  ? 'foil-flow foil-sheen border font-bold shadow-lg hover:brightness-110'
+                  : 'foil-flow foil-sheen border border-white/30 font-bold shadow-lg hover:brightness-105'
                 : 'border border-accent bg-white/85 text-accent hover:bg-accent hover:text-white dark:bg-white/[0.04] dark:hover:bg-accent'
             "
             :style="
               prestigeMeta
-                ? {
-                    backgroundImage: prestigeMeta.grad,
-                    color: prestigeMeta.onGrad,
-                    boxShadow: `0 14px 32px -10px ${prestigeMeta.glow}`,
-                  }
+                ? prestigeMeta.id === 'genesis'
+                  ? {
+                      backgroundImage: 'linear-gradient(125deg, #161d38, #24214d, #1a2844, #161d38)',
+                      borderColor: 'rgba(229, 193, 123, 0.72)',
+                      color: '#f5deb3',
+                      boxShadow: '0 12px 28px -10px rgba(212, 175, 99, 0.34)',
+                    }
+                  : {
+                      backgroundImage: prestigeMeta.grad,
+                      color: prestigeMeta.onGrad,
+                      boxShadow: `0 14px 32px -10px ${prestigeMeta.glow}`,
+                    }
                 : undefined
             "
             :disabled="store.launching || store.gameRunning || isInstalling"

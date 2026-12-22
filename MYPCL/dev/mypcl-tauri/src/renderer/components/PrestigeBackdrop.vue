@@ -78,6 +78,35 @@ onBeforeUnmount(() => {
       />
     </transition>
 
+    <!-- Exclusive Genesis Subtle Living Observatory Sky (zero glare!) -->
+    <div
+      v-if="meta.id === 'genesis'"
+      class="pointer-events-none absolute inset-0 overflow-hidden"
+      :class="isDark ? 'opacity-100' : 'opacity-65'"
+    >
+      <div
+        class="absolute left-[66%] top-[44%] h-[460px] w-[460px] -translate-x-1/2 -translate-y-1/2 rounded-full border"
+        style="
+          border-color: rgba(229, 193, 123, 0.22);
+          animation: spinSlow 48s linear infinite;
+        "
+      />
+      <div
+        class="absolute left-[66%] top-[44%] h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed"
+        style="
+          border-color: rgba(229, 193, 123, 0.18);
+          animation: spinRev 36s linear infinite;
+        "
+      />
+      <div
+        class="absolute left-[44%] top-[19%] h-[1.5px] w-[140px] rounded-full"
+        style="
+          background: linear-gradient(90deg, transparent, rgba(245, 222, 179, 0.85), rgba(255, 255, 255, 0.95));
+          animation: shootStar 8.5s ease-in-out infinite;
+        "
+      />
+    </div>
+
     <!-- Balanced Anti-Glare Readability Scrim -->
     <div
       class="absolute inset-0 transition-all duration-300"

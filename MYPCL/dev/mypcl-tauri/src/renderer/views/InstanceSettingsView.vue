@@ -388,7 +388,7 @@ onMounted(() => {
   <div class="grid h-full grid-cols-[176px_1fr]">
     <!-- Left Vertical Sidebar -->
     <aside
-      class="flex flex-col border-r border-slate-500/12 bg-white/82 py-4 dark:bg-slate-900/55"
+      class="flex flex-col border-r border-slate-500/15 bg-white/80 py-4 dark:bg-slate-900/55"
     >
       <button
         v-for="item in [
@@ -422,7 +422,7 @@ onMounted(() => {
       <div v-if="section === 'overview'" class="mx-auto max-w-[780px] space-y-4">
         <!-- Version Header Card -->
         <div
-          class="flex items-center justify-between rounded-xl border border-white/85 bg-white/88 px-5 py-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+          class="flex items-center justify-between rounded-xl border border-white/85 bg-white/90 px-5 py-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <div class="flex items-center gap-4 min-w-0">
             <!-- Pixel Block Icon -->
@@ -489,7 +489,7 @@ onMounted(() => {
 
         <!-- 个性化 Card -->
         <div
-          class="rounded-xl border border-white/85 bg-white/88 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+          class="rounded-xl border border-white/85 bg-white/90 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <h3 class="mb-4 text-[14.5px] font-semibold">个性化</h3>
           <div class="space-y-3">
@@ -549,7 +549,7 @@ onMounted(() => {
 
         <!-- 快捷方式 Card -->
         <div
-          class="rounded-xl border border-white/85 bg-white/88 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+          class="rounded-xl border border-white/85 bg-white/90 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <h3 class="mb-4 text-[14.5px] font-semibold">快捷方式</h3>
           <div class="flex flex-wrap gap-3">
@@ -579,7 +579,7 @@ onMounted(() => {
 
         <!-- 高级管理 Card -->
         <div
-          class="rounded-xl border border-white/85 bg-white/88 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+          class="rounded-xl border border-white/85 bg-white/90 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <h3 class="mb-4 text-[14.5px] font-semibold">高级管理</h3>
           <div class="flex flex-wrap gap-3">
@@ -628,7 +628,7 @@ onMounted(() => {
 
         <!-- 启动选项 Card -->
         <div
-          class="rounded-xl border border-white/85 bg-white/88 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70 space-y-3.5"
+          class="rounded-xl border border-white/85 bg-white/90 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70 space-y-3.5"
         >
           <h3 class="text-[14.5px] font-semibold text-accent">启动选项</h3>
 
@@ -686,7 +686,7 @@ onMounted(() => {
 
         <!-- 游戏内存 Card -->
         <div
-          class="rounded-xl border border-white/85 bg-white/88 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70 space-y-4"
+          class="rounded-xl border border-white/85 bg-white/90 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70 space-y-4"
         >
           <h3 class="text-[14.5px] font-semibold">游戏内存</h3>
 
@@ -766,7 +766,7 @@ onMounted(() => {
               <span>游戏分配 {{ formatGb(effectiveMemoryMb) }}</span>
               <span>总计 {{ formatGb(memInfo.totalMb) }}</span>
             </div>
-            <div class="flex h-3 w-full overflow-hidden rounded-full bg-slate-500/12">
+            <div class="flex h-3 w-full overflow-hidden rounded-full bg-slate-500/15">
               <div
                 class="h-full bg-slate-400/70 transition-all duration-300 dark:bg-slate-500"
                 :style="{ width: `${usedPct}%` }"
@@ -783,7 +783,7 @@ onMounted(() => {
       <!-- MOD MANAGER -->
       <div v-else-if="section === 'mods'" class="mx-auto max-w-[780px] flex h-full flex-col gap-3">
         <div
-          class="flex items-center justify-between rounded-xl border border-white/85 bg-white/88 px-4 py-3 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+          class="flex items-center justify-between rounded-xl border border-white/85 bg-white/90 px-4 py-3 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <div class="flex items-center gap-1 rounded-lg bg-slate-500/10 p-1 text-xs font-medium">
             <button
@@ -839,7 +839,7 @@ onMounted(() => {
         <!-- Local Installed Mods -->
         <div
           v-if="modSubTab === 'local'"
-          class="flex-1 overflow-y-auto rounded-xl border border-white/85 bg-white/88 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+          class="flex-1 overflow-y-auto rounded-xl border border-white/85 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <div v-if="loadingMods" class="py-12 text-center text-sm opacity-60">正在读取模组...</div>
           <div v-else-if="localMods.length === 0" class="flex flex-col items-center justify-center gap-3 py-14 text-sm opacity-60">
@@ -905,7 +905,7 @@ onMounted(() => {
         <!-- Modrinth Search & Install -->
         <div
           v-else
-          class="flex flex-1 min-h-0 flex-col rounded-xl border border-white/85 bg-white/88 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+          class="flex flex-1 min-h-0 flex-col rounded-xl border border-white/85 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <div class="mb-3 flex gap-2">
             <div class="relative flex-1">
@@ -971,7 +971,7 @@ onMounted(() => {
       <!-- EXPORT -->
       <div v-else-if="section === 'export'" class="mx-auto max-w-[780px] space-y-4">
         <div
-          class="rounded-xl border border-white/85 bg-white/88 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70 space-y-3"
+          class="rounded-xl border border-white/85 bg-white/90 px-6 py-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70 space-y-3"
         >
           <h3 class="text-[14.5px] font-semibold">导出与清单</h3>
           <p class="text-xs opacity-65">快速导出当前版本的模组清单或打开目录进行打包备份。</p>

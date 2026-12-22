@@ -180,7 +180,7 @@ onMounted(async () => {
 
     <!-- Not Signed In -->
     <div v-if="!msAccount" class="glass-card p-6 text-center space-y-3">
-      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/12 text-accent">
+      <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/15 text-accent">
         <ShieldCheck class="h-6 w-6" />
       </div>
       <div class="text-base font-bold">需要微软正版账号</div>

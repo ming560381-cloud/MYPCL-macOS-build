@@ -427,7 +427,7 @@ onMounted(() => {
   <div class="grid h-full grid-cols-[176px_1fr]">
     <!-- Left Vertical Navigation Rail -->
     <aside
-      class="flex flex-col border-r border-slate-500/12 bg-white/86 py-4 dark:bg-slate-900/60"
+      class="flex flex-col border-r border-slate-500/15 bg-white/85 py-4 dark:bg-slate-900/60"
     >
       <button
         type="button"
@@ -447,7 +447,7 @@ onMounted(() => {
         <span>Minecraft</span>
       </button>
 
-      <div class="mx-5 my-3 h-px bg-slate-500/12" />
+      <div class="mx-5 my-3 h-px bg-slate-500/15" />
       <div class="px-5 pb-1.5 text-[11.5px] font-medium opacity-50">社区资源</div>
 
       <button
@@ -493,7 +493,7 @@ onMounted(() => {
 
         <div class="grid flex-1 min-h-0 grid-cols-[1fr_290px] gap-4">
           <div
-            class="flex min-h-0 flex-col rounded-xl border border-white/85 bg-white/88 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+            class="flex min-h-0 flex-col rounded-xl border border-white/85 bg-white/90 p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
           >
             <div class="mb-3 flex items-center gap-2">
               <div class="relative flex-1">
@@ -539,7 +539,7 @@ onMounted(() => {
           </div>
 
           <div
-            class="flex min-h-0 flex-col justify-between rounded-xl border border-white/85 bg-white/88 p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
+            class="flex min-h-0 flex-col justify-between rounded-xl border border-white/85 bg-white/90 p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
           >
             <div class="space-y-4 overflow-y-auto">
               <div>
@@ -624,7 +624,7 @@ onMounted(() => {
           />
           <div
             v-else
-            class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent"
+            class="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent"
           >
             <component :is="sectionMeta[activeCommunity].icon" class="h-8 w-8" />
           </div>
@@ -713,7 +713,7 @@ onMounted(() => {
             <div
               v-for="ver in projectVersions"
               :key="ver.id"
-              class="flex items-center justify-between gap-3 rounded-lg border border-slate-500/12 bg-white/60 px-4 py-3 transition hover:border-accent/40 dark:bg-white/[0.03]"
+              class="flex items-center justify-between gap-3 rounded-lg border border-slate-500/15 bg-white/60 px-4 py-3 transition hover:border-accent/40 dark:bg-white/[0.03]"
             >
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
@@ -882,7 +882,7 @@ onMounted(() => {
               />
               <div
                 v-else
-                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent/12 text-accent"
+                class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent"
               >
                 <component :is="sectionMeta[activeCommunity].icon" class="h-6 w-6" />
               </div>
