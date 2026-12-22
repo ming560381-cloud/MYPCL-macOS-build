@@ -37,64 +37,64 @@
 
 /* ==================== Prestige Holographic Themes (Row 2 & Row 3) ==================== */
 [data-accent='holo'] {
-  --accent-rgb: 167 139 250;
-  --accent-soft-rgb: 56 218 248;
-  --accent-deep-rgb: 244 114 182;
-  --accent-grad: linear-gradient(125deg, #22d3ee, #a78bfa, #f472b6, #fde047, #34d399, #22d3ee);
-  --accent-glow: rgb(167 139 250 / 0.48);
-  --accent-on-grad: #171128;
+  --accent-rgb: 124 58 237;
+  --accent-soft-rgb: 167 139 250;
+  --accent-deep-rgb: 79 70 229;
+  --accent-grad: linear-gradient(125deg, #6366f1, #8b5cf6, #ec4899, #0ea5e9);
+  --accent-glow: rgb(139 92 246 / 0.28);
+  --accent-on-grad: #ffffff;
 }
 [data-accent='gold'] {
-  --accent-rgb: 212 160 58;
-  --accent-soft-rgb: 253 230 138;
-  --accent-deep-rgb: 120 83 22;
-  --accent-grad: linear-gradient(125deg, #3b2f1e, #d4a03a, #fde68a, #b8860b, #4a3a22, #f5c96a);
-  --accent-glow: rgb(229 184 75 / 0.5);
-  --accent-on-grad: #1c1507;
+  --accent-rgb: 180 132 42;
+  --accent-soft-rgb: 217 174 84;
+  --accent-deep-rgb: 112 80 24;
+  --accent-grad: linear-gradient(125deg, #3f311b, #a1782c, #d4a64a, #5c4520);
+  --accent-glow: rgb(197 152 62 / 0.30);
+  --accent-on-grad: #ffffff;
 }
 [data-accent='enchant'] {
-  --accent-rgb: 168 85 247;
-  --accent-soft-rgb: 232 121 249;
+  --accent-rgb: 147 51 234;
+  --accent-soft-rgb: 192 132 252;
   --accent-deep-rgb: 88 28 135;
-  --accent-grad: linear-gradient(125deg, #2e1065, #7e22ce, #e879f9, #581c87, #a855f7, #2e1065);
-  --accent-glow: rgb(192 132 252 / 0.54);
+  --accent-grad: linear-gradient(125deg, #3b1c6e, #6d28d9, #a855f7, #4c1d95);
+  --accent-glow: rgb(147 51 234 / 0.30);
   --accent-on-grad: #ffffff;
 }
 [data-accent='diamond'] {
-  --accent-rgb: 14 165 233;
-  --accent-soft-rgb: 186 230 253;
-  --accent-deep-rgb: 99 102 241;
-  --accent-grad: linear-gradient(125deg, #0284c7, #38bdf8, #e0f2fe, #818cf8, #22d3ee, #0284c7);
-  --accent-glow: rgb(56 189 248 / 0.5);
-  --accent-on-grad: #082032;
+  --accent-rgb: 2 132 199;
+  --accent-soft-rgb: 56 189 248;
+  --accent-deep-rgb: 3 105 161;
+  --accent-grad: linear-gradient(125deg, #0369a1, #0ea5e9, #38bdf8, #4f46e5);
+  --accent-glow: rgb(14 165 233 / 0.28);
+  --accent-on-grad: #ffffff;
 }
 [data-accent='corona'] {
-  --accent-rgb: 249 115 22;
-  --accent-soft-rgb: 253 224 71;
-  --accent-deep-rgb: 225 29 72;
-  --accent-grad: linear-gradient(125deg, #9f1239, #f97316, #fde047, #e11d48, #fb923c, #9f1239);
-  --accent-glow: rgb(249 115 22 / 0.52);
+  --accent-rgb: 217 85 24;
+  --accent-soft-rgb: 249 115 22;
+  --accent-deep-rgb: 154 52 18;
+  --accent-grad: linear-gradient(125deg, #7f1d1d, #c2410c, #d97706, #991b1b);
+  --accent-glow: rgb(234 88 12 / 0.30);
   --accent-on-grad: #ffffff;
 }
 [data-accent='abyss'] {
-  --accent-rgb: 20 184 166;
-  --accent-soft-rgb: 94 234 212;
-  --accent-deep-rgb: 79 70 229;
-  --accent-grad: linear-gradient(125deg, #083344, #0891b2, #2dd4bf, #6366f1, #06b6d4, #083344);
-  --accent-glow: rgb(45 212 191 / 0.48);
+  --accent-rgb: 13 148 136;
+  --accent-soft-rgb: 45 212 191;
+  --accent-deep-rgb: 15 118 110;
+  --accent-grad: linear-gradient(125deg, #0f4c5c, #0e7490, #0d9488, #3730a3);
+  --accent-glow: rgb(13 148 136 / 0.28);
   --accent-on-grad: #ffffff;
 }
 [data-accent='genesis'] {
-  --accent-rgb: 232 178 96;
-  --accent-soft-rgb: 244 198 255;
-  --accent-deep-rgb: 56 189 248;
-  --accent-grad: linear-gradient(120deg, #fde68a, #f9a8d4, #c4b5fd, #67e8f9, #fef08a, #f0abfc, #fde68a);
-  --accent-glow: rgb(253 224 71 / 0.58);
-  --accent-on-grad: #2b1d08;
+  --accent-rgb: 180 120 24;
+  --accent-soft-rgb: 167 139 250;
+  --accent-deep-rgb: 67 56 202;
+  --accent-grad: linear-gradient(120deg, #4338ca, #7c3aed, #b45309, #0e7490);
+  --accent-glow: rgb(180 120 24 / 0.30);
+  --accent-on-grad: #ffffff;
 }
 [data-accent='genesis'] .btn-primary {
-  color: #2b1d08;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 @keyframes foilShift {
@@ -131,8 +131,8 @@
 }
 
 @keyframes auraBreathe {
-  0%, 100% { opacity: 0.72; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.06); }
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
 }
 
 @keyframes raySway {
@@ -186,8 +186,8 @@
 }
 
 .foil-flow {
-  background-size: 280% 280% !important;
-  animation: foilShift 4.6s ease infinite;
+  background-size: 260% 260% !important;
+  animation: foilShift 7.5s ease infinite;
 }
 
 .foil-sheen {
@@ -197,35 +197,33 @@
   content: '';
   position: absolute;
   inset: 0;
-  width: 46%;
+  width: 44%;
   background: linear-gradient(
     105deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.1) 26%,
-    rgba(255, 255, 255, 0.68) 50%,
-    rgba(255, 255, 255, 0.1) 74%,
+    rgba(255, 255, 255, 0.05) 28%,
+    rgba(255, 255, 255, 0.30) 50%,
+    rgba(255, 255, 255, 0.05) 72%,
     transparent 100%
   );
-  animation: foilSweep 3.4s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
+  animation: foilSweep 5.2s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
   pointer-events: none;
 }
 
 .star-twinkle {
-  animation: sparklePop 2.1s ease-in-out infinite;
+  animation: sparklePop 2.4s ease-in-out infinite;
 }
 
 [data-accent='genesis'] .nav-pill-active-text {
-  color: #2b1d08 !important;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #ffffff !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
 .prestige-heading {
-  background: var(--accent-grad, rgb(var(--accent-rgb)));
-  background-size: 240% 240%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: foilShift 5s ease infinite;
+  color: rgb(var(--accent-deep-rgb));
+}
+html.dark .prestige-heading {
+  color: rgb(var(--accent-soft-rgb));
 }
 
 .prism-mesh {
@@ -380,7 +378,7 @@ html.dark .canvas-grid {
     color: #f1f5f9;
   }
 
-  /* Subtle prestige foil border rim on all glass cards */
+  /* Calm frosted readability for glass cards over theme illustrations */
   [data-accent='holo'] .glass-card,
   [data-accent='gold'] .glass-card,
   [data-accent='enchant'] .glass-card,
@@ -388,10 +386,12 @@ html.dark .canvas-grid {
   [data-accent='corona'] .glass-card,
   [data-accent='abyss'] .glass-card,
   [data-accent='genesis'] .glass-card {
-    border-color: rgb(var(--accent-rgb) / 0.28);
+    background: rgba(255, 255, 255, var(--glass-opacity));
+    border-color: rgba(15, 23, 42, 0.10);
     box-shadow:
-      0 12px 34px -16px var(--accent-glow, rgb(var(--accent-rgb) / 0.35)),
+      0 12px 32px -18px rgba(15, 23, 42, 0.22),
       0 1px 0 rgba(255, 255, 255, 0.92) inset;
+    color: #0f172a;
   }
   html.dark[data-accent='holo'] .glass-card,
   html.dark[data-accent='gold'] .glass-card,
@@ -400,10 +400,12 @@ html.dark .canvas-grid {
   html.dark[data-accent='corona'] .glass-card,
   html.dark[data-accent='abyss'] .glass-card,
   html.dark[data-accent='genesis'] .glass-card {
-    border-color: rgb(var(--accent-soft-rgb) / 0.26);
+    background: rgba(15, 23, 42, var(--glass-opacity));
+    border-color: rgba(255, 255, 255, 0.14);
     box-shadow:
-      0 14px 40px -16px var(--accent-glow, rgb(var(--accent-rgb) / 0.38)),
-      0 1px 0 rgba(255, 255, 255, 0.1) inset;
+      0 14px 36px -18px rgba(0, 0, 0, 0.55),
+      0 1px 0 rgba(255, 255, 255, 0.08) inset;
+    color: #f8fafc;
   }
 
   .glass-card-hover:hover {

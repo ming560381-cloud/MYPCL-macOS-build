@@ -126,18 +126,13 @@ const editingInstanceName = computed(() => {
       <div class="flex items-center gap-1.5">
         <span
           class="font-display text-[17px] font-bold tracking-tight"
-          :class="prestigeMeta ? 'prestige-heading' : ''"
+          :class="prestigeMeta ? 'text-slate-900 dark:text-white' : ''"
         >
           MYPCL
         </span>
         <span
           v-if="prestigeMeta"
-          class="rounded px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider"
-          :style="{
-            background: `${prestigeMeta.main}26`,
-            color: darkUi ? prestigeMeta.sparkle : prestigeMeta.main,
-            border: `1px solid ${prestigeMeta.main}45`,
-          }"
+          class="rounded border px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider bg-white/75 text-slate-800 border-slate-900/12 dark:bg-slate-900/75 dark:text-slate-100 dark:border-white/15"
         >
           {{ prestigeMeta.rarity.split(' ')[0] }}
         </span>
@@ -146,7 +141,7 @@ const editingInstanceName = computed(() => {
 
     <!-- Center Pill Navigation -->
     <nav
-      class="no-drag relative flex items-center rounded-full p-1 bg-white/55 dark:bg-white/[0.06] border border-white/75 dark:border-white/10 shadow-sm backdrop-blur-md"
+      class="no-drag relative flex items-center rounded-full p-1 bg-white/80 dark:bg-slate-900/72 border border-slate-900/10 dark:border-white/14 shadow-sm backdrop-blur-md"
     >
       <div
         class="foil-flow pointer-events-none absolute top-1 bottom-1 left-1 rounded-full transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm"
@@ -164,12 +159,12 @@ const editingInstanceName = computed(() => {
         class="relative z-10 flex w-[84px] items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-medium transition-colors duration-200"
         :class="
           store.activeTab === tab.id
-            ? 'nav-pill-active-text'
-            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+            ? 'nav-pill-active-text text-white'
+            : 'text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white'
         "
         :style="
           store.activeTab === tab.id
-            ? { color: prestigeMeta ? prestigeMeta.onGrad : '#ffffff' }
+            ? { color: '#ffffff' }
             : undefined
         "
         @click="store.activeTab = tab.id"

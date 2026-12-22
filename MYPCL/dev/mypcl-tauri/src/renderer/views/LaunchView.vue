@@ -332,19 +332,6 @@ onBeforeUnmount(() => {
     <!-- Left Minimal Launch Panel -->
     <aside
       class="glass-card relative flex h-full flex-col items-center justify-between overflow-hidden px-7 py-6"
-      :style="
-        prestigeMeta?.id === 'genesis'
-          ? {
-              borderColor: 'rgba(253, 230, 138, 0.58)',
-              boxShadow: `0 0 0 1px rgba(249, 168, 212, 0.32), 0 20px 50px -18px ${prestigeMeta.glow}`,
-            }
-          : prestigeMeta
-            ? {
-                borderColor: `${prestigeMeta.main}52`,
-                boxShadow: `0 18px 46px -18px ${prestigeMeta.glow}`,
-              }
-            : undefined
-      "
     >
       <!-- Prestige Top Flowing Accent Strip -->
       <div
@@ -363,22 +350,17 @@ onBeforeUnmount(() => {
         <span class="pointer-events-none absolute bottom-2.5 right-3 text-xs text-fuchsia-400/50">⌟</span>
       </template>
 
-      <!-- Prestige Rarity Header Strip -->
+      <!-- Prestige Rarity Header Strip (high contrast in both light & dark) -->
       <div
         v-if="prestigeMeta"
         class="relative z-10 flex w-full items-center justify-between text-[10px]"
       >
         <span
-          class="rounded-full border px-2 py-0.5 font-bold tracking-wider"
-          :style="{
-            borderColor: `${prestigeMeta.main}55`,
-            background: `${prestigeMeta.main}1c`,
-            color: prestigeMeta.main,
-          }"
+          class="rounded-full border border-slate-900/10 bg-slate-900/5 px-2.5 py-0.5 font-bold tracking-wider text-slate-700 dark:border-white/15 dark:bg-white/10 dark:text-slate-100"
         >
           {{ prestigeMeta.rarity }}
         </span>
-        <span class="font-mono opacity-45">{{ prestigeMeta.code }}</span>
+        <span class="font-mono text-slate-500 dark:text-slate-400">{{ prestigeMeta.code }}</span>
       </div>
 
       <!-- Top Auth Mode Pill Switch -->
@@ -625,7 +607,7 @@ onBeforeUnmount(() => {
             :title="isInstalling ? '请等待资源下载完成后再启动' : ''"
             @click="handleLaunchClick"
           >
-            <span class="relative z-10 text-[16px] tracking-wide" :class="prestigeMeta ? 'font-extrabold' : 'font-medium'">
+            <span class="relative z-10 text-[16px] tracking-wide" :class="prestigeMeta ? 'font-bold' : 'font-medium'">
               <template v-if="store.gameRunning">游戏运行中</template>
               <template v-else-if="store.launching">正在启动...</template>
               <template v-else-if="isInstalling">正在下载资源...</template>

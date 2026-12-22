@@ -194,12 +194,16 @@ onBeforeUnmount(() => {
               </span>
             </div>
 
-            <!-- Holographic Card Preview -->
+            <!-- Illustrated Card Preview -->
             <div
-              class="foil-flow foil-sheen relative mx-auto flex h-[136px] w-[240px] flex-col justify-between rounded-xl border border-white/55 p-3.5 text-left shadow-xl"
-              :style="{ backgroundImage: currentReveal.grad, boxShadow: `0 16px 36px -8px ${currentReveal.glow}` }"
+              class="relative mx-auto flex h-[136px] w-[240px] flex-col justify-between overflow-hidden rounded-xl border border-white/40 p-3.5 text-left shadow-xl"
             >
-              <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
+              <img
+                :src="currentReveal.bgImage"
+                :alt="currentReveal.name"
+                class="pointer-events-none absolute inset-0 h-full w-full object-cover"
+              />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/25 to-slate-950/15" />
               <div class="relative z-10 flex items-center justify-between">
                 <span class="rounded bg-black/35 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white backdrop-blur-sm">
                   {{ currentReveal.rarity }}
@@ -231,7 +235,7 @@ onBeforeUnmount(() => {
               </button>
               <button
                 type="button"
-                class="foil-flow rounded-xl px-5 py-2 text-xs font-bold text-slate-950 shadow-lg transition hover:brightness-110 active:scale-[0.98]"
+                class="foil-flow rounded-xl px-5 py-2 text-xs font-bold text-white shadow-lg transition hover:brightness-110 active:scale-[0.98]"
                 :style="{ background: currentReveal.grad, boxShadow: `0 8px 20px -6px ${currentReveal.glow}` }"
                 @click="equipCurrentReveal"
               >

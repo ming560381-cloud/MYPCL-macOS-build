@@ -698,42 +698,36 @@ async function saveRelays() {
                 @mouseleave="onHoloLeave(card.id)"
                 @click="selectThemePreset(card.id)"
               >
-                <!-- Unlocked Foil Backdrop -->
+                <!-- Unlocked Art Thumbnail Backdrop -->
                 <template v-if="isThemeUnlocked(card.id)">
-                  <div
-                    class="foil-flow foil-sheen pointer-events-none absolute inset-0"
-                    :style="{ backgroundImage: card.grad }"
+                  <img
+                    :src="card.bgImage"
+                    :alt="card.name"
+                    class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                    draggable="false"
                   />
                   <div
                     v-if="cardTilt[card.id]"
                     class="pointer-events-none absolute inset-0"
                     style="mix-blend-mode: screen"
                     :style="{
-                      background: `radial-gradient(circle 110px at ${cardTilt[card.id].gx}% ${cardTilt[card.id].gy}%, rgba(255,255,255,0.52), transparent 68%)`,
+                      background: `radial-gradient(circle 110px at ${cardTilt[card.id].gx}% ${cardTilt[card.id].gy}%, rgba(255,255,255,0.28), transparent 68%)`,
                     }"
                   />
-                  <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
-                  <span
-                    class="star-twinkle pointer-events-none absolute right-2.5 bottom-7 text-[11px] drop-shadow"
-                    :style="{ color: card.sparkle }"
-                  >✦</span>
-                  <span
-                    class="star-twinkle pointer-events-none absolute right-7 top-2.5 text-[9px] drop-shadow"
-                    style="animation-delay: 0.75s"
-                    :style="{ color: card.sparkle }"
-                  >✧</span>
                   <div
-                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent"
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/82 via-slate-950/28 to-slate-950/15"
                   />
                   <div
-                    class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/35"
+                    class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-white/25"
                   />
                 </template>
                 <!-- Locked Etched Silhouette -->
                 <template v-else>
-                  <div
-                    class="pointer-events-none absolute inset-0 opacity-[0.14] grayscale"
-                    :style="{ backgroundImage: card.grad }"
+                  <img
+                    :src="card.bgImage"
+                    :alt="card.name"
+                    class="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 grayscale"
+                    draggable="false"
                   />
                 </template>
 
@@ -829,37 +823,27 @@ async function saveRelays() {
               @mouseleave="onHoloLeave('genesis')"
               @click="selectThemePreset('genesis')"
             >
-              <!-- Unlocked Secret Rare Banner Backdrop -->
+              <!-- Unlocked Secret Rare Art Banner Backdrop -->
               <template v-if="isThemeUnlocked('genesis')">
-                <div
-                  class="foil-flow foil-sheen pointer-events-none absolute inset-0"
-                  :style="{ backgroundImage: GENESIS_THEME.grad }"
+                <img
+                  :src="GENESIS_THEME.bgImage"
+                  :alt="GENESIS_THEME.name"
+                  class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                  draggable="false"
                 />
                 <div
                   v-if="cardTilt['genesis']"
                   class="pointer-events-none absolute inset-0"
                   style="mix-blend-mode: screen"
                   :style="{
-                    background: `radial-gradient(circle 160px at ${cardTilt['genesis'].gx}% ${cardTilt['genesis'].gy}%, rgba(255,255,255,0.55), transparent 68%)`,
+                    background: `radial-gradient(circle 160px at ${cardTilt['genesis'].gx}% ${cardTilt['genesis'].gy}%, rgba(255,255,255,0.26), transparent 68%)`,
                   }"
                 />
-                <div class="prism-mesh pointer-events-none absolute inset-0 opacity-80" />
-                <span
-                  class="star-twinkle pointer-events-none absolute left-[48%] top-2 text-xs text-amber-100 drop-shadow"
-                >✦</span>
-                <span
-                  class="star-twinkle pointer-events-none absolute right-[24%] bottom-2 text-[11px] text-white drop-shadow"
-                  style="animation-delay: 0.65s"
-                >✦</span>
-                <span
-                  class="star-twinkle pointer-events-none absolute left-[22%] bottom-1.5 text-[10px] text-cyan-100 drop-shadow"
-                  style="animation-delay: 1.2s"
-                >✧</span>
                 <div
-                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/48 via-slate-950/12 to-slate-950/38"
+                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/78 via-slate-950/38 to-slate-950/62"
                 />
                 <div
-                  class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-amber-100/50"
+                  class="pointer-events-none absolute inset-0 rounded-xl ring-1 ring-inset ring-amber-200/45"
                 />
               </template>
 

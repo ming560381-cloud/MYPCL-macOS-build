@@ -469,17 +469,12 @@ onBeforeUnmount(() => {
       class="pointer-events-none absolute left-[18%] top-[24%] h-[130px] w-[130px] rounded-full bg-amber-300/15 blur-[42px]"
     />
 
-    <!-- Subtle Top-Right Prestige Theme Stage Badge -->
+    <!-- Subtle Top-Right Prestige Theme Stage Badge (high contrast in both light & dark) -->
     <div
       v-if="prestigeMeta"
-      class="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold backdrop-blur-md"
-      :style="{
-        borderColor: `${prestigeMeta.main}48`,
-        background: 'rgba(15, 23, 42, 0.24)',
-        boxShadow: `0 6px 18px -8px ${prestigeMeta.glow}`,
-      }"
+      class="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1.5 rounded-full border border-slate-900/10 bg-white/80 px-3 py-1 text-[11px] font-semibold text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/72 dark:text-slate-100"
     >
-      <span :style="{ color: prestigeMeta.sparkle }">✦</span>
+      <span :style="{ color: prestigeMeta.main }">✦</span>
       <span>{{ prestigeMeta.name }}</span>
     </div>
 
@@ -511,79 +506,65 @@ onBeforeUnmount(() => {
         class="pointer-events-none absolute bottom-[44px] h-[16px] w-[112px] rounded-full bg-slate-900/20 blur-md dark:bg-black/45"
       />
 
-      <!-- Exclusive Genesis Flat Celestial Star Pedestal Ring (under feet, behind character) -->
+      <!-- Exclusive Genesis Flat Celestial Star Pedestal Ring (fixed flat under feet) -->
       <div
         v-if="store.config?.accentPreset === 'genesis'"
-        class="pointer-events-none absolute bottom-[52px] z-0 flex h-[236px] w-[236px] items-center justify-center"
+        class="pointer-events-none absolute bottom-[50px] z-0 flex h-[230px] w-[230px] items-center justify-center"
         style="transform: translateY(50%) perspective(520px) rotateX(75deg)"
       >
-        <!-- Soft radial aura on floor -->
         <div
-          class="absolute inset-0 rounded-full opacity-65 blur-md"
+          class="absolute inset-0 rounded-full opacity-45 blur-md"
           style="
             background: radial-gradient(
               circle,
-              rgba(253, 224, 71, 0.42) 0%,
-              rgba(249, 168, 212, 0.30) 44%,
-              rgba(103, 232, 249, 0.18) 66%,
-              transparent 76%
+              rgba(253, 224, 71, 0.34) 0%,
+              rgba(167, 139, 250, 0.24) 48%,
+              transparent 74%
             );
           "
         />
-        <!-- Rotating celestial double ring & orbiting star nodes -->
         <div
-          class="relative h-[210px] w-[210px] rounded-full"
-          style="animation: genesisSpin 12s linear infinite"
+          class="relative h-[206px] w-[206px] rounded-full"
+          style="animation: genesisSpin 16s linear infinite"
         >
           <div
             class="absolute inset-0 rounded-full"
             style="
               background: conic-gradient(
                 from 0deg,
-                rgba(253, 230, 138, 0.95),
-                rgba(249, 168, 212, 0.92),
-                rgba(196, 181, 253, 0.92),
-                rgba(103, 232, 249, 0.95),
-                rgba(254, 240, 138, 0.95),
-                rgba(240, 171, 252, 0.92),
-                rgba(253, 230, 138, 0.95)
+                rgba(253, 230, 138, 0.85),
+                rgba(196, 181, 253, 0.8),
+                rgba(103, 232, 249, 0.82),
+                rgba(249, 168, 212, 0.8),
+                rgba(253, 230, 138, 0.85)
               );
-              -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-              mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-              filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.85));
+              -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
             "
           />
           <div
-            class="absolute inset-[14px] rounded-full border border-dashed border-amber-200/80"
-            style="box-shadow: 0 0 12px rgba(253, 224, 71, 0.42) inset"
+            class="absolute inset-[14px] rounded-full border border-dashed border-amber-200/70"
           />
-          <span
-            class="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-amber-100 shadow-[0_0_12px_4px_rgba(253,224,71,0.95)]"
-          />
-          <span
-            class="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-cyan-100 shadow-[0_0_12px_4px_rgba(103,232,249,0.95)]"
-          />
-          <span
-            class="absolute left-0 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-pink-100 shadow-[0_0_10px_3px_rgba(249,168,212,0.95)]"
-          />
-          <span
-            class="absolute right-0 top-1/2 h-1.5 w-1.5 translate-x-1/2 -translate-y-1/2 rotate-45 bg-violet-100 shadow-[0_0_10px_3px_rgba(196,181,253,0.95)]"
-          />
+          <span class="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-amber-100 shadow-[0_0_8px_2px_rgba(253,224,71,0.75)]" />
+          <span class="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-cyan-100 shadow-[0_0_8px_2px_rgba(103,232,249,0.75)]" />
         </div>
       </div>
 
-      <!-- Flat Glowing Pedestal Aura for all 6 Row-2 Prestige Themes -->
+      <!-- Flat Subtle Floor Aura for Row-2 Prestige Themes (opacity animation on INNER child so rotateX stays flat!) -->
       <div
         v-else-if="prestigeMeta"
-        class="pointer-events-none absolute bottom-[52px] z-0 h-[238px] w-[238px] rounded-full"
-        :style="{
-          transform: 'translateY(50%) perspective(520px) rotateX(75deg)',
-          background: `radial-gradient(circle, ${prestigeMeta.glow} 0%, transparent 66%)`,
-          border: `1.5px solid ${prestigeMeta.main}70`,
-          boxShadow: `0 0 24px ${prestigeMeta.glow}`,
-          animation: 'auraBreathe 3.8s ease-in-out infinite',
-        }"
-      />
+        class="pointer-events-none absolute bottom-[50px] z-0 flex h-[226px] w-[226px] items-center justify-center"
+        style="transform: translateY(50%) perspective(520px) rotateX(75deg)"
+      >
+        <div
+          class="h-full w-full rounded-full"
+          :style="{
+            background: `radial-gradient(circle, ${prestigeMeta.glow} 0%, transparent 66%)`,
+            border: `1.5px solid ${prestigeMeta.main}48`,
+            animation: 'auraBreathe 4.2s ease-in-out infinite',
+          }"
+        />
+      </div>
 
       <!-- Pixel-art Minecraft Christmas Tree (Left of character) -->
       <svg
@@ -877,15 +858,7 @@ onBeforeUnmount(() => {
 
     <!-- Minimal Floating Glass Control Pill -->
     <div
-      class="mb-4 flex items-center gap-2 rounded-full border border-white/75 bg-white/65 px-3.5 py-1.5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/60"
-      :style="
-        prestigeMeta
-          ? {
-              borderColor: `${prestigeMeta.main}48`,
-              boxShadow: `0 8px 24px -10px ${prestigeMeta.glow}`,
-            }
-          : undefined
-      "
+      class="mb-4 flex items-center gap-2 rounded-full border border-slate-900/10 bg-white/82 px-3.5 py-1.5 text-slate-800 shadow-sm backdrop-blur-md dark:border-white/15 dark:bg-slate-900/74 dark:text-slate-100"
     >
       <span
         class="h-2 w-2 rounded-full"
