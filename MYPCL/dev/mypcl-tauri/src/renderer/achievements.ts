@@ -6,12 +6,14 @@ export interface PrestigeThemeMeta {
   id: AccentPreset;
   name: string;
   rarity: string;
+  code: string;
   desc: string;
   clue: string;
   grad: string;
   main: string;
   glow: string;
   sparkle: string;
+  onGrad: string;
 }
 
 export const PRESTIGE_THEMES: PrestigeThemeMeta[] = [
@@ -19,67 +21,79 @@ export const PRESTIGE_THEMES: PrestigeThemeMeta[] = [
     id: 'holo',
     name: '镭射全息',
     rarity: 'SR · 全息',
+    code: 'PRISM // 01',
     desc: '宝可梦闪卡虹彩流动',
     clue: '集齐 5 张不同皮肤并累计切换 10 次',
     grad: 'linear-gradient(125deg, #22d3ee, #a78bfa, #f472b6, #fde047, #34d399, #22d3ee)',
     main: '#a78bfa',
     glow: 'rgba(167, 139, 250, 0.55)',
     sparkle: '#fde047',
+    onGrad: '#171128',
   },
   {
     id: 'gold',
     name: '至臻黑金',
     rarity: 'SSR · 至臻',
+    code: 'OBSIDIAN // 02',
     desc: '曜石暗底液态烫金',
     clue: '累计启动游戏 30 次且游玩满 20 小时',
     grad: 'linear-gradient(125deg, #3b2f1e, #d4a03a, #fde68a, #b8860b, #4a3a22, #f5c96a)',
     main: '#e5b84b',
     glow: 'rgba(229, 184, 75, 0.55)',
     sparkle: '#fde68a',
+    onGrad: '#1c1507',
   },
   {
     id: 'enchant',
     name: '附魔紫曜',
     rarity: 'UR · 附魔',
+    code: 'NETHER // 03',
     desc: '下界合金斜波紫光',
     clue: '拥有 ≥3 个实例（含 2 个 Mod 实例）且 ≥30 个 Mod',
     grad: 'linear-gradient(125deg, #2e1065, #7e22ce, #e879f9, #581c87, #a855f7, #2e1065)',
     main: '#c084fc',
     glow: 'rgba(192, 132, 252, 0.58)',
     sparkle: '#f0abfc',
+    onGrad: '#ffffff',
   },
   {
     id: 'diamond',
     name: '棱镜冰钻',
     rarity: 'SR · 折射',
+    code: 'GLACIER // 04',
     desc: '冰晶切面星光闪烁',
     clue: '开启飘雪启动 7 天，并砸中小溺尸 10 次',
     grad: 'linear-gradient(125deg, #0284c7, #38bdf8, #e0f2fe, #818cf8, #22d3ee, #0284c7)',
     main: '#38bdf8',
     glow: 'rgba(56, 189, 248, 0.55)',
     sparkle: '#bae6fd',
+    onGrad: '#082032',
   },
   {
     id: 'corona',
     name: '日冕熔焰',
     rarity: 'SSR · 炽焰',
+    code: 'ECLIPSE // 05',
     desc: '日全食熔金绯环',
     clue: '与好友联机 5 天，且单次联机满 30 分钟',
     grad: 'linear-gradient(125deg, #9f1239, #f97316, #fde047, #e11d48, #fb923c, #9f1239)',
     main: '#fb923c',
     glow: 'rgba(249, 115, 22, 0.55)',
     sparkle: '#fde047',
+    onGrad: '#ffffff',
   },
   {
     id: 'abyss',
     name: '深海星磷',
     rarity: 'UR · 秘境',
+    code: 'TRENCH // 06',
     desc: '荧光海沟冷青电紫',
     clue: '深夜（23:00-05:00）深色模式游玩 3 次（每次 ≥15 分钟）',
-    grad: 'linear-gradient(125deg, #0f172a, #0891b2, #2dd4bf, #6366f1, #06b6d4, #0f172a)',
+    grad: 'linear-gradient(125deg, #083344, #0891b2, #2dd4bf, #6366f1, #06b6d4, #083344)',
     main: '#2dd4bf',
     glow: 'rgba(45, 212, 191, 0.52)',
     sparkle: '#5eead4',
+    onGrad: '#ffffff',
   },
 ];
 
@@ -87,13 +101,21 @@ export const GENESIS_THEME: PrestigeThemeMeta = {
   id: 'genesis',
   name: '星穹创世',
   rarity: 'LEGEND · 终极隐藏',
+  code: 'CELESTIA // ∞',
   desc: '金框彩虹神兽卡 · 3D 人物脚下旋转星环',
   clue: '集齐上方全部 6 张典藏闪卡后自动唤醒',
   grad: 'linear-gradient(120deg, #fde68a, #f9a8d4, #c4b5fd, #67e8f9, #fef08a, #f0abfc, #fde68a)',
   main: '#fde047',
   glow: 'rgba(253, 224, 71, 0.62)',
   sparkle: '#fef08a',
+  onGrad: '#2b1d08',
 };
+
+export function getPrestigeMeta(id?: string): PrestigeThemeMeta | null {
+  if (!id) return null;
+  if (id === GENESIS_THEME.id) return GENESIS_THEME;
+  return PRESTIGE_THEMES.find((t) => t.id === id) ?? null;
+}
 
 export const ALL_SECRET_IDS: AccentPreset[] = [
   ...PRESTIGE_THEMES.map((t) => t.id),

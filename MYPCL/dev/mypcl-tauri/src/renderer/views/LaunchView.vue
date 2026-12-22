@@ -23,11 +23,26 @@ import {
   updateConfig,
 } from '../store';
 import SkinViewer3D from '../components/SkinViewer3D.vue';
+import { getPrestigeMeta } from '../achievements';
 
 type AuthMode = 'microsoft' | 'offline';
 
 const activeAccount = computed(() => getActiveAccount());
 const selectedInstance = computed(() => getSelectedInstance());
+const prestigeMeta = computed(() => getPrestigeMeta(store.config?.accentPreset));
+const rippleKey = ref(0);
+const rippleActive = ref(false);
+let rippleTimer: number | null = null;
+
+function triggerLaunchRipple() {
+  if (!prestigeMeta.value) return;
+  rippleKey.value += 1;
+  rippleActive.value = true;
+  if (rippleTimer !== null) window.clearTimeout(rippleTimer);
+  rippleTimer = window.setTimeout(() => {
+    rippleActive.value = false;
+  }, 760);
+}
 
 const authMode = ref<AuthMode>(activeAccount.value?.type === 'microsoft' ? 'microsoft' : 'offline');
 const showAccountMenu = ref(false);
@@ -263,9 +278,11 @@ function handleLaunchClick() {
     return;
   }
   if (displayAccount.value.id !== store.config?.selectedAccountId) {
+    triggerLaunchRipple();
     void updateConfig({ selectedAccountId: displayAccount.value.id }).then(() => launchGame({}));
     return;
   }
+  triggerLaunchRipple();
   void launchGame({});
 }
 
@@ -304,22 +321,82 @@ function onDocClick(e: MouseEvent) {
 }
 
 onMounted(() => document.addEventListener('click', onDocClick));
-onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
+onBeforeUnmount(() => {
+  document.removeEventListener('click', onDocClick);
+  if (rippleTimer !== null) window.clearTimeout(rippleTimer);
+});
 </script>
 
 <template>
   <div class="grid h-full grid-cols-[336px_1fr] gap-4">
     <!-- Left Minimal Launch Panel -->
-    <aside class="glass-card flex h-full flex-col items-center justify-between px-7 py-6">
+    <aside
+      class="glass-card relative flex h-full flex-col items-center justify-between overflow-hidden px-7 py-6"
+      :style="
+        prestigeMeta?.id === 'genesis'
+          ? {
+              borderColor: 'rgba(253, 230, 138, 0.58)',
+              boxShadow: `0 0 0 1px rgba(249, 168, 212, 0.32), 0 20px 50px -18px ${prestigeMeta.glow}`,
+            }
+          : prestigeMeta
+            ? {
+                borderColor: `${prestigeMeta.main}52`,
+                boxShadow: `0 18px 46px -18px ${prestigeMeta.glow}`,
+              }
+            : undefined
+      "
+    >
+      <!-- Prestige Top Flowing Accent Strip -->
+      <div
+        v-if="prestigeMeta"
+        class="foil-flow pointer-events-none absolute inset-x-0 top-0 h-[3px]"
+        :style="{ backgroundImage: prestigeMeta.grad }"
+      />
+
+      <!-- Theme Exclusive Subtle Panel Texture -->
+      <div
+        v-if="prestigeMeta?.id === 'gold'"
+        class="brushed-metal pointer-events-none absolute inset-0 opacity-80"
+      />
+      <template v-else-if="prestigeMeta?.id === 'enchant'">
+        <span class="pointer-events-none absolute bottom-2.5 left-3 text-xs text-fuchsia-400/50">⌜</span>
+        <span class="pointer-events-none absolute bottom-2.5 right-3 text-xs text-fuchsia-400/50">⌟</span>
+      </template>
+
+      <!-- Prestige Rarity Header Strip -->
+      <div
+        v-if="prestigeMeta"
+        class="relative z-10 flex w-full items-center justify-between text-[10px]"
+      >
+        <span
+          class="rounded-full border px-2 py-0.5 font-bold tracking-wider"
+          :style="{
+            borderColor: `${prestigeMeta.main}55`,
+            background: `${prestigeMeta.main}1c`,
+            color: prestigeMeta.main,
+          }"
+        >
+          {{ prestigeMeta.rarity }}
+        </span>
+        <span class="font-mono opacity-45">{{ prestigeMeta.code }}</span>
+      </div>
+
       <!-- Top Auth Mode Pill Switch -->
-      <div class="flex items-center gap-2">
+      <div class="relative z-10 flex items-center gap-2">
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13.5px] font-medium transition-all duration-150"
           :class="
             authMode === 'microsoft'
-              ? 'bg-accent text-white shadow-sm'
+              ? prestigeMeta
+                ? 'foil-flow foil-sheen relative shadow-sm font-semibold'
+                : 'bg-accent text-white shadow-sm'
               : 'text-accent hover:bg-accent/10'
+          "
+          :style="
+            authMode === 'microsoft' && prestigeMeta
+              ? { backgroundImage: prestigeMeta.grad, color: prestigeMeta.onGrad }
+              : undefined
           "
           @click="switchAuthMode('microsoft')"
         >
@@ -331,8 +408,15 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
           class="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13.5px] font-medium transition-all duration-150"
           :class="
             authMode === 'offline'
-              ? 'bg-accent text-white shadow-sm'
+              ? prestigeMeta
+                ? 'foil-flow foil-sheen relative shadow-sm font-semibold'
+                : 'bg-accent text-white shadow-sm'
               : 'text-accent hover:bg-accent/10'
+          "
+          :style="
+            authMode === 'offline' && prestigeMeta
+              ? { backgroundImage: prestigeMeta.grad, color: prestigeMeta.onGrad }
+              : undefined
           "
           @click="switchAuthMode('offline')"
         >
@@ -342,10 +426,17 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
       </div>
 
       <!-- Center Pixel Avatar + Account Selector -->
-      <div class="flex w-full flex-col items-center gap-4">
+      <div class="relative z-10 flex w-full flex-col items-center gap-4">
         <div
-          class="relative h-[78px] w-[78px] overflow-hidden rounded-[6px] shadow-[0_8px_22px_-8px_rgba(22,35,54,0.35)] ring-1 ring-black/5 dark:ring-white/10"
+          class="relative transition-all duration-300"
+          :class="prestigeMeta ? 'foil-flow rounded-[14px] p-[3px] shadow-xl' : 'h-[78px] w-[78px] overflow-hidden rounded-[6px] shadow-[0_8px_22px_-8px_rgba(22,35,54,0.35)] ring-1 ring-black/5 dark:ring-white/10'"
+          :style="
+            prestigeMeta
+              ? { backgroundImage: prestigeMeta.grad, boxShadow: `0 10px 28px -8px ${prestigeMeta.glow}` }
+              : undefined
+          "
         >
+        <div :class="prestigeMeta ? 'h-[78px] w-[78px] overflow-hidden rounded-[11px] bg-slate-900/80' : 'h-full w-full'">
           <img
             v-if="remoteAvatarUrl"
             :src="remoteAvatarUrl"
@@ -400,6 +491,12 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
             <rect x="3" y="5" width="2" height="1" fill="#996d51" />
             <rect x="2" y="6" width="4" height="1" fill="#6b442f" />
           </svg>
+        </div>
+        <span
+          v-if="prestigeMeta"
+          class="star-twinkle pointer-events-none absolute -right-2 -top-2 text-sm drop-shadow"
+          :style="{ color: prestigeMeta.sparkle }"
+        >✦</span>
         </div>
 
         <!-- Account Dropdown -->
@@ -495,32 +592,59 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
           </div>
         </div>
 
-        <button
-          type="button"
-          class="group flex h-[64px] w-full flex-col items-center justify-center rounded-[6px] border border-accent bg-white/85 text-accent transition-all duration-150 hover:bg-accent hover:text-white active:scale-[0.985] disabled:opacity-55 disabled:pointer-events-none dark:bg-white/[0.04] dark:hover:bg-accent"
-          :disabled="store.launching || store.gameRunning || isInstalling"
-          :title="isInstalling ? '请等待资源下载完成后再启动' : ''"
-          @click="handleLaunchClick"
-        >
-          <span class="text-[16px] font-medium tracking-wide">
-            <template v-if="store.gameRunning">游戏运行中</template>
-            <template v-else-if="store.launching">正在启动...</template>
-            <template v-else-if="isInstalling">正在下载资源...</template>
-            <template v-else-if="!selectedInstance">下载游戏</template>
-            <template v-else>启动游戏</template>
-          </span>
-          <span
-            class="mt-0.5 text-[12px] opacity-70 transition-opacity group-hover:opacity-90"
+        <div class="relative">
+          <!-- Energy Ripple Burst on Prestige Launch -->
+          <div
+            v-if="rippleActive && prestigeMeta"
+            :key="rippleKey"
+            class="pointer-events-none absolute left-1/2 top-1/2 z-30 h-20 w-20 rounded-full"
+            :style="{
+              border: `3px solid ${prestigeMeta.sparkle}`,
+              boxShadow: `0 0 28px ${prestigeMeta.glow}, inset 0 0 20px ${prestigeMeta.glow}`,
+              animation: 'rippleBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            }"
+          />
+          <button
+            type="button"
+            class="group relative flex h-[64px] w-full flex-col items-center justify-center rounded-[10px] transition-all duration-150 active:scale-[0.985] disabled:opacity-55 disabled:pointer-events-none"
+            :class="
+              prestigeMeta
+                ? 'foil-flow foil-sheen border border-white/40 font-bold shadow-lg hover:brightness-105'
+                : 'border border-accent bg-white/85 text-accent hover:bg-accent hover:text-white dark:bg-white/[0.04] dark:hover:bg-accent'
+            "
+            :style="
+              prestigeMeta
+                ? {
+                    backgroundImage: prestigeMeta.grad,
+                    color: prestigeMeta.onGrad,
+                    boxShadow: `0 14px 32px -10px ${prestigeMeta.glow}`,
+                  }
+                : undefined
+            "
+            :disabled="store.launching || store.gameRunning || isInstalling"
+            :title="isInstalling ? '请等待资源下载完成后再启动' : ''"
+            @click="handleLaunchClick"
           >
-            {{
-              isInstalling
-                ? `已完成 ${store.installProgress?.progress ?? 0}%`
-                : selectedInstance
-                  ? selectedInstance.name
-                  : '尚未安装版本'
-            }}
-          </span>
-        </button>
+            <span class="relative z-10 text-[16px] tracking-wide" :class="prestigeMeta ? 'font-extrabold' : 'font-medium'">
+              <template v-if="store.gameRunning">游戏运行中</template>
+              <template v-else-if="store.launching">正在启动...</template>
+              <template v-else-if="isInstalling">正在下载资源...</template>
+              <template v-else-if="!selectedInstance">下载游戏</template>
+              <template v-else>启动游戏</template>
+            </span>
+            <span
+              class="relative z-10 mt-0.5 text-[12px] opacity-80 transition-opacity group-hover:opacity-100"
+            >
+              {{
+                isInstalling
+                  ? `已完成 ${store.installProgress?.progress ?? 0}%`
+                  : selectedInstance
+                    ? selectedInstance.name
+                    : '尚未安装版本'
+              }}
+            </span>
+          </button>
+        </div>
 
         <div class="grid grid-cols-2 gap-3">
           <button

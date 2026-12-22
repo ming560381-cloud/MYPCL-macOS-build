@@ -67,6 +67,44 @@ function selectThemePreset(id: AccentPreset) {
   void updateConfig({ accentPreset: id });
 }
 
+const cardTilt = ref<Record<string, { rx: number; ry: number; gx: number; gy: number }>>({});
+
+function onHoloMove(id: string, e: MouseEvent) {
+  if (!isThemeUnlocked(id as AccentPreset)) return;
+  const el = e.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  const px = (e.clientX - rect.left) / Math.max(1, rect.width);
+  const py = (e.clientY - rect.top) / Math.max(1, rect.height);
+  cardTilt.value[id] = {
+    rx: (0.5 - py) * 14,
+    ry: (px - 0.5) * 16,
+    gx: px * 100,
+    gy: py * 100,
+  };
+}
+
+function onHoloLeave(id: string) {
+  delete cardTilt.value[id];
+}
+
+function getHoloCardStyle(id: string, main: string, glow: string, active: boolean, isGenesis = false) {
+  const t = cardTilt.value[id];
+  const baseShadow = active
+    ? isGenesis
+      ? `0 0 0 2px #fde047, 0 12px 28px -8px ${glow}`
+      : `0 0 0 2px ${main}, 0 10px 22px -8px ${glow}`
+    : t
+      ? `0 16px 30px -10px ${glow}`
+      : undefined;
+  return {
+    transform: t
+      ? `perspective(600px) rotateX(${t.rx.toFixed(2)}deg) rotateY(${t.ry.toFixed(2)}deg) scale(1.02)`
+      : undefined,
+    boxShadow: baseShadow,
+    willChange: 'transform',
+  };
+}
+
 const relayText = ref((store.config?.easytierRelays ?? []).join('\n'));
 const memInfo = ref<SystemMemoryInfo>({
   totalMb: store.totalMemoryMb || 16384,
@@ -651,11 +689,13 @@ async function saveRelays() {
                     : 'border-slate-500/20 bg-slate-900/[0.04] hover:border-accent/35 dark:border-white/10 dark:bg-white/[0.03]',
                 ]"
                 :style="
-                  isThemeUnlocked(card.id) && store.config?.accentPreset === card.id
-                    ? { boxShadow: `0 0 0 2px ${card.main}, 0 10px 22px -8px ${card.glow}` }
+                  isThemeUnlocked(card.id)
+                    ? getHoloCardStyle(card.id, card.main, card.glow, store.config?.accentPreset === card.id)
                     : undefined
                 "
                 :title="isThemeUnlocked(card.id) ? `${card.name} · ${card.desc}` : `解锁条件：${card.clue}`"
+                @mousemove="(e) => onHoloMove(card.id, e)"
+                @mouseleave="onHoloLeave(card.id)"
                 @click="selectThemePreset(card.id)"
               >
                 <!-- Unlocked Foil Backdrop -->
@@ -663,6 +703,14 @@ async function saveRelays() {
                   <div
                     class="foil-flow foil-sheen pointer-events-none absolute inset-0"
                     :style="{ backgroundImage: card.grad }"
+                  />
+                  <div
+                    v-if="cardTilt[card.id]"
+                    class="pointer-events-none absolute inset-0"
+                    style="mix-blend-mode: screen"
+                    :style="{
+                      background: `radial-gradient(circle 110px at ${cardTilt[card.id].gx}% ${cardTilt[card.id].gy}%, rgba(255,255,255,0.52), transparent 68%)`,
+                    }"
                   />
                   <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
                   <span
@@ -772,11 +820,13 @@ async function saveRelays() {
                   : 'border-dashed border-amber-500/30 bg-slate-950/[0.04] hover:border-amber-500/50 dark:bg-black/25',
               ]"
               :style="
-                isThemeUnlocked('genesis') && store.config?.accentPreset === 'genesis'
-                  ? { boxShadow: `0 0 0 2px #fde047, 0 12px 28px -8px ${GENESIS_THEME.glow}` }
+                isThemeUnlocked('genesis')
+                  ? getHoloCardStyle('genesis', '#fde047', GENESIS_THEME.glow, store.config?.accentPreset === 'genesis', true)
                   : undefined
               "
               :title="isThemeUnlocked('genesis') ? GENESIS_THEME.desc : GENESIS_THEME.clue"
+              @mousemove="(e) => onHoloMove('genesis', e)"
+              @mouseleave="onHoloLeave('genesis')"
               @click="selectThemePreset('genesis')"
             >
               <!-- Unlocked Secret Rare Banner Backdrop -->
@@ -784,6 +834,14 @@ async function saveRelays() {
                 <div
                   class="foil-flow foil-sheen pointer-events-none absolute inset-0"
                   :style="{ backgroundImage: GENESIS_THEME.grad }"
+                />
+                <div
+                  v-if="cardTilt['genesis']"
+                  class="pointer-events-none absolute inset-0"
+                  style="mix-blend-mode: screen"
+                  :style="{
+                    background: `radial-gradient(circle 160px at ${cardTilt['genesis'].gx}% ${cardTilt['genesis'].gy}%, rgba(255,255,255,0.55), transparent 68%)`,
+                  }"
                 />
                 <div class="prism-mesh pointer-events-none absolute inset-0 opacity-80" />
                 <span

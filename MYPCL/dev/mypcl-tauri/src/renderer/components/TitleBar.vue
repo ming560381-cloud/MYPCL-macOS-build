@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-vue-next';
 import { getSelectedInstance, store, updateConfig, type NavTab } from '../store';
+import { getPrestigeMeta } from '../achievements';
 import SnowOverlay from './SnowOverlay.vue';
 
 const tabs: Array<{ id: NavTab; label: string; icon: any }> = [
@@ -26,6 +27,7 @@ const tabs: Array<{ id: NavTab; label: string; icon: any }> = [
 ];
 
 const isMac = computed(() => store.platform === 'darwin');
+const prestigeMeta = computed(() => getPrestigeMeta(store.config?.accentPreset));
 const isDark = computed(() => document.documentElement.classList.contains('dark'));
 const darkUi = ref(false);
 
@@ -87,7 +89,11 @@ const editingInstanceName = computed(() => {
     <template v-else>
     <!-- Brand -->
     <div data-tauri-drag-region class="relative z-10 flex items-center gap-2.5 min-w-[140px]">
-      <svg class="h-7 w-7 shrink-0 drop-shadow-sm" viewBox="0 0 256 256">
+      <svg
+        class="h-7 w-7 shrink-0 transition-all duration-300"
+        viewBox="0 0 256 256"
+        :style="prestigeMeta ? { filter: `drop-shadow(0 0 8px ${prestigeMeta.glow})` } : { filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.12))' }"
+      >
         <defs>
           <linearGradient id="tb-bg" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stop-color="rgb(var(--accent-soft-rgb))" />
@@ -117,8 +123,24 @@ const editingInstanceName = computed(() => {
           stroke-linecap="round"
         />
       </svg>
-      <div class="flex items-baseline gap-1.5">
-        <span class="font-display text-[17px] font-bold tracking-tight">MYPCL</span>
+      <div class="flex items-center gap-1.5">
+        <span
+          class="font-display text-[17px] font-bold tracking-tight"
+          :class="prestigeMeta ? 'prestige-heading' : ''"
+        >
+          MYPCL
+        </span>
+        <span
+          v-if="prestigeMeta"
+          class="rounded px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider"
+          :style="{
+            background: `${prestigeMeta.main}26`,
+            color: darkUi ? prestigeMeta.sparkle : prestigeMeta.main,
+            border: `1px solid ${prestigeMeta.main}45`,
+          }"
+        >
+          {{ prestigeMeta.rarity.split(' ')[0] }}
+        </span>
       </div>
     </div>
 
@@ -142,8 +164,13 @@ const editingInstanceName = computed(() => {
         class="relative z-10 flex w-[84px] items-center justify-center gap-1.5 rounded-full py-1.5 text-[13px] font-medium transition-colors duration-200"
         :class="
           store.activeTab === tab.id
-            ? 'nav-pill-active-text text-white'
+            ? 'nav-pill-active-text'
             : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+        "
+        :style="
+          store.activeTab === tab.id
+            ? { color: prestigeMeta ? prestigeMeta.onGrad : '#ffffff' }
+            : undefined
         "
         @click="store.activeTab = tab.id"
       >

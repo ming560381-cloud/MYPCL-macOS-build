@@ -5,6 +5,7 @@ import TitleBar from './components/TitleBar.vue';
 import LogDrawer from './components/LogDrawer.vue';
 import SnowOverlay from './components/SnowOverlay.vue';
 import ChristmasDrowned from './components/ChristmasDrowned.vue';
+import PrestigeBackdrop from './components/PrestigeBackdrop.vue';
 import LaunchView from './views/LaunchView.vue';
 import DownloadView from './views/DownloadView.vue';
 import MultiplayerView from './views/MultiplayerView.vue';
@@ -72,6 +73,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="app-canvas relative flex h-screen w-screen flex-col overflow-hidden">
     <div class="canvas-grid pointer-events-none absolute inset-0" />
+    <PrestigeBackdrop />
     <SnowOverlay v-if="store.snowEnabled" mode="ambient" />
 
     <TitleBar />

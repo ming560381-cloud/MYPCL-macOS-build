@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Pause, Play, RotateCcw, Shirt, Footprints } from 'lucide-vue-next';
 import { store } from '../store';
+import { getPrestigeMeta } from '../achievements';
 
 const props = withDefaults(
   defineProps<{
@@ -23,6 +24,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'change-skin'): void;
 }>();
+
+const prestigeMeta = computed(() => getPrestigeMeta(store.config?.accentPreset));
 
 type PoseMode = 'idle' | 'walk' | 'still';
 const pose = ref<PoseMode>('idle');
@@ -466,6 +469,20 @@ onBeforeUnmount(() => {
       class="pointer-events-none absolute left-[18%] top-[24%] h-[130px] w-[130px] rounded-full bg-amber-300/15 blur-[42px]"
     />
 
+    <!-- Subtle Top-Right Prestige Theme Stage Badge -->
+    <div
+      v-if="prestigeMeta"
+      class="pointer-events-none absolute right-2 top-2 z-20 flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold backdrop-blur-md"
+      :style="{
+        borderColor: `${prestigeMeta.main}48`,
+        background: 'rgba(15, 23, 42, 0.24)',
+        boxShadow: `0 6px 18px -8px ${prestigeMeta.glow}`,
+      }"
+    >
+      <span :style="{ color: prestigeMeta.sparkle }">✦</span>
+      <span>{{ prestigeMeta.name }}</span>
+    </div>
+
     <!-- Interactive 3D Stage -->
     <div
       class="stage-wrap relative flex h-[340px] w-full flex-1 items-center justify-center"
@@ -497,52 +514,49 @@ onBeforeUnmount(() => {
       <!-- Exclusive Genesis Flat Celestial Star Pedestal Ring (under feet, behind character) -->
       <div
         v-if="store.config?.accentPreset === 'genesis'"
-        class="pointer-events-none absolute bottom-[52px] z-0 flex h-[220px] w-[220px] items-center justify-center"
+        class="pointer-events-none absolute bottom-[52px] z-0 flex h-[236px] w-[236px] items-center justify-center"
         style="transform: translateY(50%) perspective(520px) rotateX(75deg)"
       >
         <!-- Soft radial aura on floor -->
         <div
-          class="absolute inset-0 rounded-full opacity-55 blur-md"
+          class="absolute inset-0 rounded-full opacity-65 blur-md"
           style="
             background: radial-gradient(
               circle,
-              rgba(253, 224, 71, 0.35) 0%,
-              rgba(249, 168, 212, 0.28) 42%,
-              rgba(103, 232, 249, 0.16) 66%,
+              rgba(253, 224, 71, 0.42) 0%,
+              rgba(249, 168, 212, 0.30) 44%,
+              rgba(103, 232, 249, 0.18) 66%,
               transparent 76%
             );
           "
         />
         <!-- Rotating celestial double ring & orbiting star nodes -->
         <div
-          class="relative h-[196px] w-[196px] rounded-full"
+          class="relative h-[210px] w-[210px] rounded-full"
           style="animation: genesisSpin 12s linear infinite"
         >
-          <!-- Outer iridescent rim -->
           <div
             class="absolute inset-0 rounded-full"
             style="
               background: conic-gradient(
                 from 0deg,
                 rgba(253, 230, 138, 0.95),
-                rgba(249, 168, 212, 0.9),
-                rgba(196, 181, 253, 0.9),
+                rgba(249, 168, 212, 0.92),
+                rgba(196, 181, 253, 0.92),
                 rgba(103, 232, 249, 0.95),
                 rgba(254, 240, 138, 0.95),
-                rgba(240, 171, 252, 0.9),
+                rgba(240, 171, 252, 0.92),
                 rgba(253, 230, 138, 0.95)
               );
               -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
               mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-              filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.8));
+              filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.85));
             "
           />
-          <!-- Inner dashed rune ring -->
           <div
-            class="absolute inset-[14px] rounded-full border border-dashed border-amber-200/75"
-            style="box-shadow: 0 0 12px rgba(253, 224, 71, 0.4) inset"
+            class="absolute inset-[14px] rounded-full border border-dashed border-amber-200/80"
+            style="box-shadow: 0 0 12px rgba(253, 224, 71, 0.42) inset"
           />
-          <!-- 4 tiny flat diamond star nodes -->
           <span
             class="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-amber-100 shadow-[0_0_12px_4px_rgba(253,224,71,0.95)]"
           />
@@ -557,6 +571,19 @@ onBeforeUnmount(() => {
           />
         </div>
       </div>
+
+      <!-- Flat Glowing Pedestal Aura for all 6 Row-2 Prestige Themes -->
+      <div
+        v-else-if="prestigeMeta"
+        class="pointer-events-none absolute bottom-[52px] z-0 h-[238px] w-[238px] rounded-full"
+        :style="{
+          transform: 'translateY(50%) perspective(520px) rotateX(75deg)',
+          background: `radial-gradient(circle, ${prestigeMeta.glow} 0%, transparent 66%)`,
+          border: `1.5px solid ${prestigeMeta.main}70`,
+          boxShadow: `0 0 24px ${prestigeMeta.glow}`,
+          animation: 'auraBreathe 3.8s ease-in-out infinite',
+        }"
+      />
 
       <!-- Pixel-art Minecraft Christmas Tree (Left of character) -->
       <svg
@@ -851,8 +878,24 @@ onBeforeUnmount(() => {
     <!-- Minimal Floating Glass Control Pill -->
     <div
       class="mb-4 flex items-center gap-2 rounded-full border border-white/75 bg-white/65 px-3.5 py-1.5 shadow-sm backdrop-blur-md dark:border-white/10 dark:bg-slate-900/60"
+      :style="
+        prestigeMeta
+          ? {
+              borderColor: `${prestigeMeta.main}48`,
+              boxShadow: `0 8px 24px -10px ${prestigeMeta.glow}`,
+            }
+          : undefined
+      "
     >
-      <span class="h-2 w-2 rounded-full bg-accent" />
+      <span
+        class="h-2 w-2 rounded-full"
+        :class="prestigeMeta ? '' : 'bg-accent'"
+        :style="
+          prestigeMeta
+            ? { background: prestigeMeta.main, boxShadow: `0 0 8px ${prestigeMeta.glow}` }
+            : undefined
+        "
+      />
       <span class="max-w-[120px] truncate text-[12.5px] font-semibold">{{ playerName }}</span>
       <span class="text-[11px] opacity-55">{{ modeLabel }}</span>
 
