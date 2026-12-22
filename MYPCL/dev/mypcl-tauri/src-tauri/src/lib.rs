@@ -57,6 +57,67 @@ fn node_arch() -> String {
 }
 
 #[tauri::command]
+fn ach_get_state(state: State<'_, AppState>) -> serde_json::Value {
+    let ach_path = std::path::Path::new(&state.paths.data_dir).join("achievements.json");
+    let mut data: serde_json::Value = std::fs::read_to_string(&ach_path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_else(|| serde_json::json!({}));
+
+    // Live disk stats for mod/instance & skin library achievements
+    let instances = state.mc_service.list_instances();
+    let instance_count = instances.iter().filter(|i| i.is_valid).count();
+    let mod_instance_count = instances
+        .iter()
+        .filter(|i| i.is_valid && i.loader_type != "vanilla" && i.loader_type != "unknown")
+        .count();
+    let mut total_mods = 0usize;
+    for inst in &instances {
+        let mods_dir = std::path::Path::new(&inst.version_dir).join("mods");
+        if let Ok(entries) = std::fs::read_dir(mods_dir) {
+            for e in entries.flatten() {
+                let p = e.path();
+                let name = p
+                    .file_name()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("")
+                    .to_lowercase();
+                if p.is_file() && (name.ends_with(".jar") || name.ends_with(".jar.disabled")) {
+                    total_mods += 1;
+                }
+            }
+        }
+    }
+    let skin_count = state.mods_service.list_skin_library("").len();
+
+    if let Some(obj) = data.as_object_mut() {
+        obj.insert(
+            "_live".to_string(),
+            serde_json::json!({
+                "instanceCount": instance_count,
+                "modInstanceCount": mod_instance_count,
+                "modCount": total_mods,
+                "skinCount": skin_count,
+            }),
+        );
+    }
+    data
+}
+
+#[tauri::command]
+fn ach_save_state(state: State<'_, AppState>, mut payload: serde_json::Value) -> Result<(), String> {
+    if let Some(obj) = payload.as_object_mut() {
+        obj.remove("_live");
+    }
+    let ach_path = std::path::Path::new(&state.paths.data_dir).join("achievements.json");
+    if let Some(parent) = ach_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let text = serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?;
+    std::fs::write(&ach_path, text).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn app_get_bootstrap(state: State<'_, AppState>) -> AppBootstrapState {
     AppBootstrapState {
         paths: state.paths.clone(),
@@ -609,6 +670,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_get_bootstrap,
             app_update_config,
+            ach_get_state,
+            ach_save_state,
             app_open_path,
             app_check_portable_update,
             app_install_portable_update,

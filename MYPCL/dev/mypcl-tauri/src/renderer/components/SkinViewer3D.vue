@@ -494,6 +494,49 @@ onBeforeUnmount(() => {
         class="pointer-events-none absolute bottom-[44px] h-[16px] w-[112px] rounded-full bg-slate-900/20 blur-md dark:bg-black/45"
       />
 
+      <!-- Exclusive Genesis Rotating Celestial Star Ring -->
+      <div
+        v-if="store.config?.accentPreset === 'genesis'"
+        class="pointer-events-none absolute bottom-[12px] flex h-[176px] w-[176px] items-center justify-center"
+        style="transform: rotateX(70deg)"
+      >
+        <div
+          class="relative h-full w-full rounded-full"
+          style="animation: genesisSpin 9s linear infinite"
+        >
+          <div
+            class="absolute inset-0 rounded-full"
+            style="
+              background: conic-gradient(
+                from 0deg,
+                #fde68a,
+                #f9a8d4,
+                #c4b5fd,
+                #67e8f9,
+                #fef08a,
+                #f0abfc,
+                #fde68a
+              );
+              -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+              mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+              filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.7));
+            "
+          />
+          <span
+            class="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-amber-100 shadow-[0_0_12px_4px_rgba(253,224,71,0.9)]"
+          />
+          <span
+            class="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-cyan-100 shadow-[0_0_10px_3px_rgba(103,232,249,0.9)]"
+          />
+          <span
+            class="absolute left-0 top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-pink-100 shadow-[0_0_10px_3px_rgba(249,168,212,0.9)]"
+          />
+          <span
+            class="absolute right-0 top-1/2 h-2 w-2 translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-100 shadow-[0_0_10px_3px_rgba(196,181,253,0.9)]"
+          />
+        </div>
+      </div>
+
       <!-- Pixel-art Minecraft Christmas Tree (Left of character) -->
       <svg
         v-if="store.snowEnabled"

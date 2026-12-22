@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { FolderOpen, RefreshCw, Trash2, Upload, Sparkles, Gamepad2, Gauge, Palette, Shirt, Network, ArrowUpCircle, Plus, Check } from 'lucide-vue-next';
+import { FolderOpen, RefreshCw, Trash2, Upload, Sparkles, Gamepad2, Gauge, Palette, Shirt, Network, ArrowUpCircle, Plus, Check, Lock, Crown } from 'lucide-vue-next';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import type { AccentPreset, SystemMemoryInfo, ThemeMode } from '@shared/types';
 import SkinMiniPreview from '../components/SkinMiniPreview.vue';
@@ -15,6 +15,15 @@ import {
   type SettingsTab,
 } from '../store';
 import { checkForUpdates, installPendingUpdate, updateState } from '../updater';
+import {
+  GENESIS_THEME,
+  PRESTIGE_THEMES,
+  achState,
+  getPrestigeProgress,
+  isThemeUnlocked,
+  loadAchievements,
+  recordSkinSwitch,
+} from '../achievements';
 
 const activeSettingsTab = computed<SettingsTab>({
   get: () => store.activeSettingsTab,
@@ -39,6 +48,24 @@ const presets: Array<{ id: AccentPreset; name: string; swatch: string }> = [
   { id: 'coral', name: '珊瑚红', swatch: '#EE625C' },
   { id: 'amber', name: '琥珀金', swatch: '#EA9418' },
 ];
+
+const prestigeUnlockedCount = computed(
+  () => PRESTIGE_THEMES.filter((t) => achState.unlocked.includes(t.id)).length
+);
+const genesisProgress = computed(() => getPrestigeProgress('genesis'));
+const glassOpacityVal = computed(() => store.config?.glassOpacity ?? 0.88);
+const glassOpacityFillPct = computed(() =>
+  Math.max(0, Math.min(100, ((glassOpacityVal.value - 0.65) / 0.35) * 100))
+);
+
+function selectThemePreset(id: AccentPreset) {
+  if (!isThemeUnlocked(id)) {
+    const p = getPrestigeProgress(id);
+    notify(`尚未解锁：${p.label}`, 'info');
+    return;
+  }
+  void updateConfig({ accentPreset: id });
+}
 
 const relayText = ref((store.config?.easytierRelays ?? []).join('\n'));
 const memInfo = ref<SystemMemoryInfo>({
@@ -156,6 +183,7 @@ async function pickAndUploadSkin() {
     skinExists.value = info.exists;
     await refreshOfflineSkin(user);
     await loadSkinLibrary();
+    recordSkinSwitch();
     notify(`已为离线账号「${user}」保存并应用皮肤`, 'success');
   } catch (e: any) {
     notify(typeof e === 'string' ? e : e?.message || '上传皮肤失败', 'error');
@@ -176,6 +204,7 @@ async function importSkinsToLibrary() {
   skinBusy.value = true;
   try {
     skinLibrary.value = await window.mypcl.skin.importToLibrary(user, paths);
+    void loadAchievements();
     notify(`已导入 ${paths.length} 个皮肤到皮肤库`, 'success');
   } catch (e: any) {
     notify(typeof e === 'string' ? e : e?.message || '导入皮肤失败', 'error');
@@ -196,6 +225,7 @@ async function applyLibrarySkin(item: { name: string; filePath: string }) {
     skinExists.value = info.exists;
     await refreshOfflineSkin(user);
     await loadSkinLibrary();
+    recordSkinSwitch();
     notify(`已切换为皮肤「${item.name}」`, 'success');
   } catch (e: any) {
     notify(typeof e === 'string' ? e : e?.message || '切换皮肤失败', 'error');
@@ -208,6 +238,7 @@ async function deleteLibrarySkin(item: { name: string; filePath: string }) {
   const user = offlineAccount.value?.username || '';
   try {
     skinLibrary.value = await window.mypcl.skin.deleteFromLibrary(user, item.filePath);
+    void loadAchievements();
     notify(`已从皮肤库移除「${item.name}」`, 'info');
   } catch (e: any) {
     notify(typeof e === 'string' ? e : e?.message || '删除皮肤失败', 'error');
@@ -278,6 +309,7 @@ async function setupCslForCurrentInstance() {
 onMounted(() => {
   void refreshMemInfo();
   void loadOfflineSkinMeta();
+  void loadAchievements();
   memTimer = window.setInterval(() => void refreshMemInfo(), 2500);
 });
 
@@ -567,40 +599,288 @@ async function saveRelays() {
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-3">
-            <span class="shrink-0 text-xs opacity-75">主题强调色</span>
-            <div class="flex flex-wrap justify-end items-center gap-1.5">
+          <!-- Row 1: Classic Solid Colors -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium opacity-75">经典纯色</span>
+              <span class="text-[11px] opacity-45">6 种常驻强调色</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
               <button
                 v-for="p in presets"
                 :key="p.id"
                 type="button"
-                class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition"
+                class="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition"
                 :class="
                   store.config?.accentPreset === p.id
-                    ? 'border-accent bg-accent/10 font-medium'
-                    : 'border-transparent bg-slate-500/5 opacity-75 hover:opacity-100'
+                    ? 'border-accent bg-accent/12 font-semibold shadow-sm'
+                    : 'border-slate-500/12 bg-slate-500/5 opacity-80 hover:opacity-100 hover:border-accent/40'
                 "
-                @click="updateConfig({ accentPreset: p.id })"
+                @click="selectThemePreset(p.id)"
               >
-                <span class="h-3 w-3 rounded-full" :style="{ background: p.swatch }" />
+                <span class="h-3 w-3 rounded-full shadow-inner" :style="{ background: p.swatch }" />
                 {{ p.name }}
               </button>
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-6">
+          <!-- Row 2: Prestige Holographic Cards (3x2) -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-500/10">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <Sparkles class="h-3.5 w-3.5 text-accent" />
+                <span class="text-xs font-semibold opacity-85">典藏流光</span>
+              </div>
+              <span class="rounded-full bg-accent/10 px-2 py-0.5 text-[10.5px] font-semibold text-accent">
+                已解锁 {{ prestigeUnlockedCount }} / 6
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <button
+                v-for="card in PRESTIGE_THEMES"
+                :key="card.id"
+                type="button"
+                class="group relative flex h-[96px] flex-col justify-between overflow-hidden rounded-xl border p-2.5 text-left transition-all duration-200"
+                :class="[
+                  isThemeUnlocked(card.id)
+                    ? store.config?.accentPreset === card.id
+                      ? 'scale-[1.01] border-white/80 shadow-lg'
+                      : 'border-white/30 hover:-translate-y-0.5 hover:border-white/65 hover:shadow-md'
+                    : 'border-slate-500/20 bg-slate-900/[0.04] hover:border-accent/35 dark:border-white/10 dark:bg-white/[0.03]',
+                ]"
+                :style="
+                  isThemeUnlocked(card.id) && store.config?.accentPreset === card.id
+                    ? { boxShadow: `0 0 0 2px ${card.main}, 0 10px 22px -8px ${card.glow}` }
+                    : undefined
+                "
+                :title="isThemeUnlocked(card.id) ? `${card.name} · ${card.desc}` : `解锁条件：${card.clue}`"
+                @click="selectThemePreset(card.id)"
+              >
+                <!-- Unlocked Foil Backdrop -->
+                <template v-if="isThemeUnlocked(card.id)">
+                  <div
+                    class="foil-flow foil-sheen pointer-events-none absolute inset-0"
+                    :style="{ background: card.grad }"
+                  />
+                  <div class="prism-mesh pointer-events-none absolute inset-0 opacity-70" />
+                  <div
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-slate-950/15 to-slate-950/10"
+                  />
+                </template>
+                <!-- Locked Etched Silhouette -->
+                <template v-else>
+                  <div
+                    class="pointer-events-none absolute inset-0 opacity-[0.14] grayscale"
+                    :style="{ background: card.grad }"
+                  />
+                </template>
+
+                <!-- Top Row: Rarity Badge & Status -->
+                <div class="relative z-10 flex items-center justify-between gap-1">
+                  <span
+                    class="rounded px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider"
+                    :class="
+                      isThemeUnlocked(card.id)
+                        ? 'bg-black/35 text-white backdrop-blur-sm'
+                        : 'bg-slate-500/15 opacity-70'
+                    "
+                  >
+                    {{ card.rarity }}
+                  </span>
+                  <span
+                    v-if="isThemeUnlocked(card.id) && store.config?.accentPreset === card.id"
+                    class="inline-flex items-center gap-0.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-900 shadow-sm"
+                  >
+                    <Check class="h-2.5 w-2.5" />使用中
+                  </span>
+                  <Lock v-else-if="!isThemeUnlocked(card.id)" class="h-3.5 w-3.5 opacity-45" />
+                </div>
+
+                <!-- Bottom Info -->
+                <div class="relative z-10 space-y-1">
+                  <div class="flex items-baseline justify-between gap-1">
+                    <span
+                      class="text-[12.5px] font-bold leading-none"
+                      :class="isThemeUnlocked(card.id) ? 'text-white drop-shadow-sm' : 'opacity-75'"
+                    >
+                      {{ card.name }}
+                    </span>
+                    <span
+                      v-if="!isThemeUnlocked(card.id)"
+                      class="text-[9.5px] font-mono opacity-55"
+                    >
+                      {{ getPrestigeProgress(card.id).pct }}%
+                    </span>
+                  </div>
+
+                  <template v-if="isThemeUnlocked(card.id)">
+                    <div class="truncate text-[10px] text-white/85 drop-shadow-sm">
+                      {{ card.desc }}
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="truncate text-[9.5px] opacity-55">
+                      {{ getPrestigeProgress(card.id).label }}
+                    </div>
+                    <div class="h-1 w-full overflow-hidden rounded-full bg-slate-500/20">
+                      <div
+                        class="h-full rounded-full transition-all duration-300"
+                        :style="{
+                          width: `${getPrestigeProgress(card.id).pct}%`,
+                          background: card.grad,
+                        }"
+                      />
+                    </div>
+                  </template>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 3: Ultimate Secret Theme (Genesis) -->
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <Crown class="h-3.5 w-3.5 text-amber-500" />
+                <span class="text-xs font-semibold opacity-85">终极隐藏</span>
+              </div>
+              <span class="text-[10.5px] opacity-50">集齐 6 张典藏闪卡自动唤醒</span>
+            </div>
+
+            <button
+              type="button"
+              class="group relative flex h-[78px] w-full items-center justify-between gap-4 overflow-hidden rounded-xl border px-4 py-3 text-left transition-all duration-200"
+              :class="[
+                isThemeUnlocked('genesis')
+                  ? store.config?.accentPreset === 'genesis'
+                    ? 'border-amber-200 shadow-lg'
+                    : 'border-amber-300/60 hover:-translate-y-0.5 hover:shadow-lg'
+                  : 'border-dashed border-amber-500/30 bg-slate-950/[0.04] hover:border-amber-500/50 dark:bg-black/25',
+              ]"
+              :style="
+                isThemeUnlocked('genesis') && store.config?.accentPreset === 'genesis'
+                  ? { boxShadow: `0 0 0 2px #fde047, 0 12px 28px -8px ${GENESIS_THEME.glow}` }
+                  : undefined
+              "
+              :title="isThemeUnlocked('genesis') ? GENESIS_THEME.desc : GENESIS_THEME.clue"
+              @click="selectThemePreset('genesis')"
+            >
+              <!-- Unlocked Secret Rare Banner Backdrop -->
+              <template v-if="isThemeUnlocked('genesis')">
+                <div
+                  class="foil-flow foil-sheen pointer-events-none absolute inset-0"
+                  :style="{ background: GENESIS_THEME.grad }"
+                />
+                <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
+                <div
+                  class="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/55 via-slate-950/20 to-slate-950/45"
+                />
+              </template>
+
+              <div class="relative z-10 flex items-center gap-3 min-w-0">
+                <div
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border"
+                  :class="
+                    isThemeUnlocked('genesis')
+                      ? 'border-amber-200/80 bg-white/25 text-amber-100 backdrop-blur-sm'
+                      : 'border-amber-500/25 bg-amber-500/10 text-amber-500/75'
+                  "
+                >
+                  <Crown v-if="isThemeUnlocked('genesis')" class="h-5 w-5" />
+                  <Lock v-else class="h-4 w-4" />
+                </div>
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="text-sm font-bold tracking-wide"
+                      :class="isThemeUnlocked('genesis') ? 'text-white drop-shadow-sm' : 'opacity-80'"
+                    >
+                      {{ GENESIS_THEME.name }}
+                    </span>
+                    <span
+                      class="rounded px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider"
+                      :class="
+                        isThemeUnlocked('genesis')
+                          ? 'bg-amber-300/90 text-amber-950'
+                          : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                      "
+                    >
+                      {{ GENESIS_THEME.rarity }}
+                    </span>
+                  </div>
+                  <div
+                    class="truncate text-[11px]"
+                    :class="isThemeUnlocked('genesis') ? 'text-white/90' : 'opacity-55'"
+                  >
+                    {{ isThemeUnlocked('genesis') ? GENESIS_THEME.desc : GENESIS_THEME.clue }}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Status / 6-Segment Progress -->
+              <div class="relative z-10 shrink-0 text-right">
+                <template v-if="isThemeUnlocked('genesis')">
+                  <span
+                    v-if="store.config?.accentPreset === 'genesis'"
+                    class="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-amber-950 shadow-sm"
+                  >
+                    <Check class="h-3 w-3" />使用中
+                  </span>
+                  <span
+                    v-else
+                    class="inline-flex items-center gap-1 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-amber-100 backdrop-blur-sm"
+                  >
+                    点击装备
+                  </span>
+                </template>
+                <template v-else>
+                  <div class="mb-1.5 font-mono text-[11px] font-semibold opacity-70">
+                    {{ genesisProgress.label }}
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <span
+                      v-for="card in PRESTIGE_THEMES"
+                      :key="card.id"
+                      class="h-1.5 w-4 rounded-full transition-all duration-300"
+                      :class="achState.unlocked.includes(card.id) ? '' : 'bg-slate-500/25'"
+                      :style="
+                        achState.unlocked.includes(card.id)
+                          ? { background: card.grad, boxShadow: `0 0 6px ${card.glow}` }
+                          : undefined
+                      "
+                    />
+                  </div>
+                </template>
+              </div>
+            </button>
+          </div>
+
+          <!-- Beautified Gradient Glass Opacity Slider -->
+          <div class="flex items-center justify-between gap-5 pt-2 border-t border-slate-500/10">
             <span class="text-xs opacity-75 whitespace-nowrap">卡片不透明度</span>
-            <input
-              type="range"
-              min="0.65"
-              max="1"
-              step="0.01"
-              class="flex-1 accent-accent"
-              :value="store.config?.glassOpacity ?? 0.88"
-              @input="(e) => updateConfig({ glassOpacity: Number((e.target as HTMLInputElement).value) })"
-            />
-            <span class="w-10 text-right font-mono text-xs opacity-75">
-              {{ Math.round((store.config?.glassOpacity ?? 0.88) * 100) }}%
+            <div class="relative flex flex-1 items-center h-6">
+              <div class="pointer-events-none absolute inset-x-0 h-[6px] overflow-hidden rounded-full bg-slate-400/22 dark:bg-white/12">
+                <div
+                  class="foil-flow h-full rounded-full transition-all duration-75"
+                  :style="{
+                    width: `${glassOpacityFillPct}%`,
+                    background: 'var(--accent-grad, linear-gradient(90deg, rgb(var(--accent-soft-rgb)), rgb(var(--accent-rgb))))',
+                  }"
+                />
+              </div>
+              <input
+                type="range"
+                min="0.65"
+                max="1"
+                step="0.01"
+                class="mypcl-range relative z-10 w-full bg-transparent"
+                :value="glassOpacityVal"
+                @input="(e) => updateConfig({ glassOpacity: Number((e.target as HTMLInputElement).value) })"
+              />
+            </div>
+            <span class="w-10 text-right font-mono text-xs font-semibold opacity-80">
+              {{ Math.round(glassOpacityVal * 100) }}%
             </span>
           </div>
 

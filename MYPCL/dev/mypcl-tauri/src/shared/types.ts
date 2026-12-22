@@ -1,6 +1,19 @@
 export type ThemeMode = 'light' | 'dark' | 'system';
 
-export type AccentPreset = 'ice-blue' | 'cyan' | 'emerald' | 'indigo' | 'coral' | 'amber';
+export type AccentPreset =
+  | 'ice-blue'
+  | 'cyan'
+  | 'emerald'
+  | 'indigo'
+  | 'coral'
+  | 'amber'
+  | 'holo'
+  | 'gold'
+  | 'enchant'
+  | 'diamond'
+  | 'corona'
+  | 'abyss'
+  | 'genesis';
 
 export type DownloadMirror = 'bmclapi' | 'official';
 

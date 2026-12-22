@@ -35,6 +35,123 @@
   --accent-deep-rgb: 191 112 10;
 }
 
+/* ==================== Prestige Holographic Themes (Row 2 & Row 3) ==================== */
+[data-accent='holo'] {
+  --accent-rgb: 167 139 250;
+  --accent-soft-rgb: 56 218 248;
+  --accent-deep-rgb: 244 114 182;
+  --accent-grad: linear-gradient(125deg, #22d3ee, #a78bfa, #f472b6, #fde047, #34d399, #22d3ee);
+  --accent-glow: rgb(167 139 250 / 0.45);
+}
+[data-accent='gold'] {
+  --accent-rgb: 212 160 58;
+  --accent-soft-rgb: 253 230 138;
+  --accent-deep-rgb: 120 83 22;
+  --accent-grad: linear-gradient(125deg, #3b2f1e, #d4a03a, #fde68a, #b8860b, #4a3a22, #f5c96a);
+  --accent-glow: rgb(229 184 75 / 0.48);
+}
+[data-accent='enchant'] {
+  --accent-rgb: 168 85 247;
+  --accent-soft-rgb: 232 121 249;
+  --accent-deep-rgb: 88 28 135;
+  --accent-grad: linear-gradient(125deg, #2e1065, #7e22ce, #e879f9, #581c87, #a855f7, #2e1065);
+  --accent-glow: rgb(192 132 252 / 0.50);
+}
+[data-accent='diamond'] {
+  --accent-rgb: 14 165 233;
+  --accent-soft-rgb: 186 230 253;
+  --accent-deep-rgb: 99 102 241;
+  --accent-grad: linear-gradient(125deg, #0284c7, #38bdf8, #e0f2fe, #818cf8, #22d3ee, #0284c7);
+  --accent-glow: rgb(56 189 248 / 0.48);
+}
+[data-accent='corona'] {
+  --accent-rgb: 249 115 22;
+  --accent-soft-rgb: 253 224 71;
+  --accent-deep-rgb: 225 29 72;
+  --accent-grad: linear-gradient(125deg, #9f1239, #f97316, #fde047, #e11d48, #fb923c, #9f1239);
+  --accent-glow: rgb(249 115 22 / 0.48);
+}
+[data-accent='abyss'] {
+  --accent-rgb: 20 184 166;
+  --accent-soft-rgb: 94 234 212;
+  --accent-deep-rgb: 79 70 229;
+  --accent-grad: linear-gradient(125deg, #0f172a, #0891b2, #2dd4bf, #6366f1, #06b6d4, #0f172a);
+  --accent-glow: rgb(45 212 191 / 0.45);
+}
+[data-accent='genesis'] {
+  --accent-rgb: 232 178 96;
+  --accent-soft-rgb: 244 198 255;
+  --accent-deep-rgb: 56 189 248;
+  --accent-grad: linear-gradient(120deg, #fde68a, #f9a8d4, #c4b5fd, #67e8f9, #fef08a, #f0abfc, #fde68a);
+  --accent-glow: rgb(253 224 71 / 0.55);
+}
+[data-accent='genesis'] .btn-primary {
+  color: #2b1d08;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+@keyframes foilShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes foilSweep {
+  0% { transform: translateX(-140%) skewX(-24deg); opacity: 0; }
+  20% { opacity: 0.72; }
+  58% { opacity: 0.14; }
+  100% { transform: translateX(260%) skewX(-24deg); opacity: 0; }
+}
+
+@keyframes genesisSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.foil-flow {
+  background-size: 280% 280% !important;
+  animation: foilShift 4.8s ease infinite;
+}
+
+.foil-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.foil-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 28%,
+    rgba(255, 255, 255, 0.58) 50%,
+    rgba(255, 255, 255, 0.08) 72%,
+    transparent 100%
+  );
+  animation: foilSweep 3.6s cubic-bezier(0.25, 0.9, 0.35, 1) infinite;
+  pointer-events: none;
+}
+
+.prism-mesh {
+  background-image:
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      transparent 1px,
+      transparent 10px
+    ),
+    repeating-linear-gradient(
+      55deg,
+      rgba(255, 255, 255, 0.09) 0px,
+      rgba(255, 255, 255, 0.09) 1px,
+      transparent 1px,
+      transparent 14px
+    );
+}
+
 html,
 body,
 #app {
@@ -68,6 +185,38 @@ html.dark .app-canvas {
     radial-gradient(ellipse 70% 55% at 12% 4%, rgb(var(--accent-rgb) / 0.16), transparent 60%),
     radial-gradient(ellipse 60% 50% at 92% 95%, rgb(var(--accent-deep-rgb) / 0.14), transparent 58%),
     linear-gradient(160deg, #0b1120 0%, #10192b 52%, #0a101d 100%);
+}
+
+/* Extra ambient shimmer for prestige/secret themes */
+[data-accent='holo'] .app-canvas,
+[data-accent='enchant'] .app-canvas,
+[data-accent='diamond'] .app-canvas,
+[data-accent='corona'] .app-canvas,
+[data-accent='abyss'] .app-canvas,
+[data-accent='genesis'] .app-canvas {
+  background:
+    radial-gradient(ellipse 72% 60% at 8% 0%, rgb(var(--accent-soft-rgb) / 0.26), transparent 60%),
+    radial-gradient(ellipse 66% 58% at 94% 96%, rgb(var(--accent-deep-rgb) / 0.22), transparent 58%),
+    radial-gradient(ellipse 52% 48% at 55% 45%, rgb(var(--accent-rgb) / 0.12), transparent 62%),
+    linear-gradient(155deg, #f6f9ff 0%, #edf2fc 52%, #f4f6fd 100%);
+}
+html.dark[data-accent='holo'] .app-canvas,
+html.dark[data-accent='enchant'] .app-canvas,
+html.dark[data-accent='diamond'] .app-canvas,
+html.dark[data-accent='corona'] .app-canvas,
+html.dark[data-accent='abyss'] .app-canvas,
+html.dark[data-accent='genesis'] .app-canvas {
+  background:
+    radial-gradient(ellipse 72% 60% at 10% 2%, rgb(var(--accent-rgb) / 0.24), transparent 60%),
+    radial-gradient(ellipse 65% 58% at 92% 95%, rgb(var(--accent-deep-rgb) / 0.24), transparent 58%),
+    radial-gradient(ellipse 50% 45% at 52% 48%, rgb(var(--accent-soft-rgb) / 0.12), transparent 62%),
+    linear-gradient(160deg, #090d1a 0%, #101528 52%, #080c17 100%);
+}
+html.dark[data-accent='gold'] .app-canvas {
+  background:
+    radial-gradient(ellipse 72% 60% at 10% 4%, rgb(245 201 106 / 0.20), transparent 60%),
+    radial-gradient(ellipse 62% 56% at 92% 95%, rgb(184 134 11 / 0.18), transparent 58%),
+    linear-gradient(160deg, #0b0a08 0%, #17130d 55%, #090806 100%);
 }
 
 /* Subtle dot grid texture */
@@ -123,9 +272,14 @@ html.dark .canvas-grid {
 
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-xl font-medium text-white transition-all duration-150 disabled:opacity-50 disabled:pointer-events-none active:scale-[0.98];
-    background: linear-gradient(135deg, rgb(var(--accent-soft-rgb)), rgb(var(--accent-rgb)) 55%, rgb(var(--accent-deep-rgb)));
+    background: var(
+      --accent-grad,
+      linear-gradient(135deg, rgb(var(--accent-soft-rgb)), rgb(var(--accent-rgb)) 55%, rgb(var(--accent-deep-rgb)))
+    );
+    background-size: 240% 240%;
+    animation: foilShift 6s ease infinite;
     box-shadow:
-      0 8px 20px -8px rgb(var(--accent-rgb) / 0.6),
+      0 8px 20px -8px var(--accent-glow, rgb(var(--accent-rgb) / 0.6)),
       0 1px 0 rgba(255, 255, 255, 0.35) inset;
   }
   .btn-primary:hover:not(:disabled) {
@@ -178,6 +332,31 @@ html.dark .canvas-grid {
     border-color: rgb(var(--accent-soft-rgb));
     box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.25);
   }
+}
+
+/* Custom sleek gradient range slider */
+.mypcl-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+}
+.mypcl-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--accent-grad, rgb(var(--accent-rgb)));
+  background-size: 220% 220%;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.25);
+  transition: transform 140ms ease;
+}
+.mypcl-range::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
 }
 
 /* Custom sleek scrollbar */

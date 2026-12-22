@@ -10,6 +10,7 @@ import type {
   MultiplayerStatus,
   PortablePaths,
 } from '@shared/types';
+import { recordGameLaunch } from './achievements';
 
 export type NavTab =
   | 'launch'
@@ -278,6 +279,10 @@ export async function launchGame(opts: {
       notify(res.error || '启动失败', 'error');
     } else {
       store.gameRunning = true;
+      recordGameLaunch(
+        store.snowEnabled,
+        document.documentElement.classList.contains('dark')
+      );
       notify(`正在启动 ${targetId}...`, 'success');
     }
   } finally {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, computed } from 'vue';
+import { onBeforeUnmount, onMounted, computed } from 'vue';
+import { Crown, Sparkles } from 'lucide-vue-next';
 import TitleBar from './components/TitleBar.vue';
 import LogDrawer from './components/LogDrawer.vue';
 import SnowOverlay from './components/SnowOverlay.vue';
@@ -11,8 +12,14 @@ import RealmsView from './views/RealmsView.vue';
 import SettingsView from './views/SettingsView.vue';
 import InstanceSettingsView from './views/InstanceSettingsView.vue';
 import VersionSelectView from './views/VersionSelectView.vue';
-import { store, bootstrapApp } from './store';
+import { store, bootstrapApp, updateConfig } from './store';
 import { checkForUpdates, installPendingUpdate, updateState } from './updater';
+import {
+  achState,
+  dismissCurrentReveal,
+  loadAchievements,
+  tickPlayMinute,
+} from './achievements';
 
 const currentView = computed(() => {
   switch (store.activeTab) {
@@ -33,12 +40,32 @@ const currentView = computed(() => {
   }
 });
 
+const currentReveal = computed(() => achState.revealQueue[0] ?? null);
+let achTimer: number | null = null;
+
+function equipCurrentReveal() {
+  if (!currentReveal.value) return;
+  void updateConfig({ accentPreset: currentReveal.value.id });
+  dismissCurrentReveal();
+}
+
 onMounted(async () => {
   await bootstrapApp();
+  void loadAchievements();
+  achTimer = window.setInterval(() => {
+    tickPlayMinute(
+      store.gameRunning,
+      store.mpStatus.peers.some((p) => !p.isSelf)
+    );
+  }, 60_000);
   // Silently check GitHub Releases for newer version shortly after launch
   setTimeout(() => {
     void checkForUpdates(true);
   }, 2500);
+});
+
+onBeforeUnmount(() => {
+  if (achTimer !== null) window.clearInterval(achTimer);
 });
 </script>
 
@@ -132,6 +159,87 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <!-- Celebratory Prestige Card Unlock Modal -->
+    <transition
+      enter-active-class="transition duration-300 ease-out"
+      enter-from-class="opacity-0 scale-95"
+      leave-active-class="transition duration-200 ease-in"
+      leave-to-class="opacity-0 scale-95"
+    >
+      <div
+        v-if="currentReveal"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-md"
+        @click.self="dismissCurrentReveal"
+      >
+        <div
+          class="relative w-[380px] overflow-hidden rounded-2xl border border-white/25 bg-slate-900/90 p-6 text-center text-white shadow-2xl"
+          :style="{ boxShadow: `0 24px 60px -12px ${currentReveal.glow}, 0 0 0 1px rgba(255,255,255,0.18)` }"
+        >
+          <!-- Ambient Halo -->
+          <div
+            class="pointer-events-none absolute -top-20 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full blur-3xl opacity-60"
+            :style="{ background: currentReveal.main }"
+          />
+
+          <div class="relative z-10 space-y-4">
+            <div class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200">
+              <Crown v-if="currentReveal.id === 'genesis'" class="h-3.5 w-3.5" />
+              <Sparkles v-else class="h-3.5 w-3.5" />
+              解锁典藏主题
+              <span v-if="achState.revealQueue.length > 1" class="opacity-70">
+                (1/{{ achState.revealQueue.length }})
+              </span>
+            </div>
+
+            <!-- Holographic Card Preview -->
+            <div
+              class="foil-flow foil-sheen mx-auto flex h-[136px] w-[240px] flex-col justify-between rounded-xl border border-white/55 p-3.5 text-left shadow-xl"
+              :style="{ background: currentReveal.grad, boxShadow: `0 16px 36px -8px ${currentReveal.glow}` }"
+            >
+              <div class="prism-mesh pointer-events-none absolute inset-0 opacity-75" />
+              <div class="relative z-10 flex items-center justify-between">
+                <span class="rounded bg-black/35 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-white backdrop-blur-sm">
+                  {{ currentReveal.rarity }}
+                </span>
+                <Crown v-if="currentReveal.id === 'genesis'" class="h-4 w-4 text-amber-200 drop-shadow" />
+                <Sparkles v-else class="h-4 w-4 text-white/90 drop-shadow" />
+              </div>
+              <div class="relative z-10">
+                <div class="text-lg font-extrabold text-white drop-shadow">
+                  {{ currentReveal.name }}
+                </div>
+                <div class="mt-0.5 text-[11px] text-white/90 drop-shadow-sm">
+                  {{ currentReveal.desc }}
+                </div>
+              </div>
+            </div>
+
+            <div class="text-xs leading-relaxed text-slate-300">
+              已永久收录至「设置 → 外观主题」，随时可切换装备！
+            </div>
+
+            <div class="flex items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                class="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-xs font-medium text-white transition hover:bg-white/20"
+                @click="dismissCurrentReveal"
+              >
+                稍后查看
+              </button>
+              <button
+                type="button"
+                class="foil-flow rounded-xl px-5 py-2 text-xs font-bold text-slate-950 shadow-lg transition hover:brightness-110 active:scale-[0.98]"
+                :style="{ background: currentReveal.grad, boxShadow: `0 8px 20px -6px ${currentReveal.glow}` }"
+                @click="equipCurrentReveal"
+              >
+                立即装备
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </transition>
 
     <!-- Toast Stack -->
     <div class="pointer-events-none fixed right-5 top-16 z-50 flex flex-col gap-2">
