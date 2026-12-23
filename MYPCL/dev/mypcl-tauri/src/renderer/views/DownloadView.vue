@@ -787,7 +787,7 @@ onMounted(() => {
                 v-model="searchQuery"
                 type="text"
                 class="input-field h-9 rounded-[6px] py-1 text-[13px]"
-                placeholder=""
+                placeholder="支持中英文搜索，如 自定义局域网 / Sodium"
                 @keyup.enter="runSearch"
               />
             </div>
