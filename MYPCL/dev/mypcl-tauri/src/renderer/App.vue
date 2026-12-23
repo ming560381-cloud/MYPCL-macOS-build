@@ -5,6 +5,7 @@ import TitleBar from './components/TitleBar.vue';
 import LogDrawer from './components/LogDrawer.vue';
 import SnowOverlay from './components/SnowOverlay.vue';
 import ChristmasDrowned from './components/ChristmasDrowned.vue';
+import SpringFestivalOverlay from './components/SpringFestivalOverlay.vue';
 import PrestigeBackdrop from './components/PrestigeBackdrop.vue';
 import SplashScreen from './components/SplashScreen.vue';
 import LaunchView from './views/LaunchView.vue';
@@ -77,10 +78,20 @@ onBeforeUnmount(() => {
     <div class="canvas-grid pointer-events-none absolute inset-0" />
     <PrestigeBackdrop />
     <SnowOverlay v-if="store.snowEnabled" mode="ambient" />
+    <SpringFestivalOverlay v-else-if="store.seasonalEffect === 'spring'" mode="ambient" />
 
     <TitleBar />
     <ChristmasDrowned
       v-if="store.snowEnabled && store.activeTab !== 'instance' && store.activeTab !== 'versions'"
+    />
+    <SpringFestivalOverlay
+      v-else-if="
+        store.seasonalEffect === 'spring' &&
+        store.activeTab !== 'instance' &&
+        store.activeTab !== 'versions' &&
+        store.activeTab !== 'download'
+      "
+      mode="actors"
     />
 
     <main

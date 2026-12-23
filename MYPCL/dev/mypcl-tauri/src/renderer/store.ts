@@ -35,6 +35,16 @@ export interface ToastItem {
   text: string;
 }
 
+export type SeasonalEffect = 'none' | 'christmas' | 'spring';
+
+function loadInitialSeasonalEffect(): SeasonalEffect {
+  const saved = localStorage.getItem('mypcl_seasonal_effect');
+  if (saved === 'none' || saved === 'christmas' || saved === 'spring') return saved;
+  return localStorage.getItem('mypcl_snow_enabled') === 'false' ? 'none' : 'christmas';
+}
+
+const initialSeasonalEffect = loadInitialSeasonalEffect();
+
 export const store = reactive({
   activeTab: 'launch' as NavTab,
   activeSettingsTab: 'runtime' as SettingsTab,
@@ -63,16 +73,23 @@ export const store = reactive({
   deviceCode: null as DeviceCodePrompt | null,
   gameLogs: [] as GameLogEntry[],
   showLogDrawer: false,
-  snowEnabled: localStorage.getItem('mypcl_snow_enabled') !== 'false',
+  seasonalEffect: initialSeasonalEffect as SeasonalEffect,
+  snowEnabled: initialSeasonalEffect === 'christmas',
   offlineSkinDataUrl: '',
   offlineSkinRawDataUrl: '',
   offlineSkinModel: 'default' as 'default' | 'slim',
   toasts: [] as ToastItem[],
 });
 
+export function setSeasonalEffect(effect: SeasonalEffect): void {
+  store.seasonalEffect = effect;
+  store.snowEnabled = effect === 'christmas';
+  localStorage.setItem('mypcl_seasonal_effect', effect);
+  localStorage.setItem('mypcl_snow_enabled', effect === 'christmas' ? 'true' : 'false');
+}
+
 export function setSnowEnabled(enabled: boolean): void {
-  store.snowEnabled = enabled;
-  localStorage.setItem('mypcl_snow_enabled', enabled ? 'true' : 'false');
+  setSeasonalEffect(enabled ? 'christmas' : 'none');
 }
 
 function renderSkinHeadDataUrl(skinDataUrl: string): Promise<string> {

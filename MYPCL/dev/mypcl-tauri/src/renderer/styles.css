@@ -185,6 +185,65 @@
   color: var(--accent-on-grad, #ffffff);
 }
 
+/* ==================== Spring Festival Seasonal Animations ==================== */
+@keyframes sfLanternSway {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes sfPopFloat {
+  0% { transform: translate(-50%, 0) scale(0.7); opacity: 0; }
+  20% { transform: translate(-50%, -14px) scale(1.08); opacity: 1; }
+  100% { transform: translate(-50%, -46px) scale(0.95); opacity: 0; }
+}
+@keyframes sfSheepHop {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-16px); }
+}
+@keyframes sfLegA {
+  0%, 100% { transform: rotate(-20deg); }
+  50% { transform: rotate(20deg); }
+}
+@keyframes sfLegB {
+  0%, 100% { transform: rotate(20deg); }
+  50% { transform: rotate(-20deg); }
+}
+@keyframes sfNianBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes sfWoolPop {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), -36px) rotate(130deg); opacity: 0; }
+}
+@keyframes sfJebCycle {
+  0% { filter: hue-rotate(0deg) saturate(2.2) brightness(1.08); }
+  100% { filter: hue-rotate(360deg) saturate(2.2) brightness(1.08); }
+}
+@keyframes sfSpark {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(1.35); }
+}
+
+.sf-lantern {
+  transform-origin: top center;
+  animation: sfLanternSway 3.4s ease-in-out infinite;
+}
+.sf-spark {
+  transform-origin: center;
+  animation: sfSpark 0.32s ease-in-out infinite;
+}
+.sf-sheep-hop { animation: sfSheepHop 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+.sf-sheep-walking .sf-leg-a { transform-origin: top center; animation: sfLegA 0.44s ease-in-out infinite; }
+.sf-sheep-walking .sf-leg-b { transform-origin: top center; animation: sfLegB 0.44s ease-in-out infinite; }
+.sf-sheep-running .sf-leg-a { transform-origin: top center; animation: sfLegA 0.16s ease-in-out infinite; }
+.sf-sheep-running .sf-leg-b { transform-origin: top center; animation: sfLegB 0.16s ease-in-out infinite; }
+.sf-sheep-jeb .sf-wool-layer { animation: sfJebCycle 1.8s linear infinite; }
+.sf-nian-run { animation: sfNianBounce 0.22s ease-in-out infinite; }
+.sf-nian-run .sf-nleg-a { transform-origin: top center; animation: sfLegA 0.16s ease-in-out infinite; }
+.sf-nian-run .sf-nleg-b { transform-origin: top center; animation: sfLegB 0.16s ease-in-out infinite; }
+.sf-pop-msg { animation: sfPopFloat 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.sf-wool-drop { animation: sfWoolPop 0.65s ease-out forwards; }
+
 .foil-flow {
   background-size: 260% 260% !important;
   animation: foilShift 7.5s ease infinite;

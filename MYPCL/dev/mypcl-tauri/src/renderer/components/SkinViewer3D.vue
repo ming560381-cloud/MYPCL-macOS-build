@@ -468,6 +468,17 @@ onBeforeUnmount(() => {
       v-if="store.snowEnabled"
       class="pointer-events-none absolute left-[18%] top-[24%] h-[130px] w-[130px] rounded-full bg-amber-300/15 blur-[42px]"
     />
+    <!-- Spring Festival Warm Red-Gold Glow & Mini Couplet Banner -->
+    <template v-else-if="store.seasonalEffect === 'spring'">
+      <div
+        class="pointer-events-none absolute left-[18%] top-[22%] h-[140px] w-[140px] rounded-full bg-red-500/15 blur-[46px]"
+      />
+      <div
+        class="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 z-10 rounded-md border border-amber-400/55 bg-red-700/90 px-4 py-1 text-[11px] font-bold tracking-[0.26em] text-amber-200 shadow-md"
+      >
+        恭喜发财 · 新春大吉
+      </div>
+    </template>
 
     <!-- Subtle Top-Right Prestige Theme Stage Badge (fixed valid Tailwind v3 opacity) -->
     <div
@@ -653,6 +664,57 @@ onBeforeUnmount(() => {
         <!-- Bow -->
         <rect x="19" y="6.5" width="2" height="1.5" fill="#ffffff" />
         <rect x="22" y="6.5" width="2" height="1.5" fill="#ffffff" />
+      </svg>
+
+      <!-- Spring Festival Pixel Tangerine Tree (Left of character) -->
+      <svg
+        v-if="store.seasonalEffect === 'spring'"
+        viewBox="0 0 26 34"
+        class="pointer-events-none absolute bottom-[46px] left-[calc(50%-160px)] h-[142px] w-[108px] drop-shadow-[0_10px_18px_rgba(127,29,29,0.28)]"
+        shape-rendering="crispEdges"
+      >
+        <rect x="7" y="26" width="12" height="7" fill="#b91c1c" />
+        <rect x="6" y="24" width="14" height="2.5" fill="#fbbf24" />
+        <rect x="10" y="28" width="6" height="3" fill="#fde047" opacity="0.9" />
+        <rect x="11.5" y="18" width="3" height="6" fill="#78350f" />
+        <rect x="4" y="11" width="18" height="8" fill="#15803d" />
+        <rect x="6" y="6" width="14" height="13" fill="#16a34a" />
+        <rect x="8" y="4" width="10" height="4" fill="#22c55e" />
+        <rect x="6" y="13" width="2.5" height="2.5" fill="#f97316" />
+        <rect x="16" y="11" width="2.5" height="2.5" fill="#fb923c" />
+        <rect x="11" y="7" width="2.5" height="2.5" fill="#f97316" />
+        <rect x="13" y="15" width="2.5" height="2.5" fill="#fbbf24" />
+        <rect x="8" y="16" width="2.5" height="2.5" fill="#f97316" />
+        <rect x="19" y="16" width="3" height="4" fill="#dc2626" />
+        <rect x="19" y="17.5" width="3" height="1" fill="#fde047" />
+        <rect x="3" y="15" width="3" height="4" fill="#dc2626" />
+        <rect x="3" y="19" width="3" height="1" fill="#fbbf24" />
+      </svg>
+
+      <!-- Spring Festival Pixel Red Gift Box & Sparkling Firecracker Barrel (Right of character) -->
+      <svg
+        v-if="store.seasonalEffect === 'spring'"
+        viewBox="0 0 34 26"
+        class="pointer-events-none absolute bottom-[44px] left-[calc(50%+62px)] h-[70px] w-[96px] drop-shadow-[0_8px_14px_rgba(127,29,29,0.28)]"
+        shape-rendering="crispEdges"
+      >
+        <rect x="2" y="12" width="13" height="13" fill="#b91c1c" />
+        <rect x="1" y="10" width="15" height="3" fill="#dc2626" />
+        <rect x="7.5" y="10" width="2" height="15" fill="#fbbf24" />
+        <rect x="2" y="17" width="13" height="2" fill="#fde047" />
+        <rect x="5" y="8" width="2.5" height="2" fill="#fbbf24" />
+        <rect x="9.5" y="8" width="2.5" height="2" fill="#fbbf24" />
+        <rect x="18" y="10" width="13" height="15" rx="1" fill="#dc2626" />
+        <rect x="17" y="10" width="15" height="2.5" fill="#fbbf24" />
+        <rect x="17" y="21" width="15" height="2.5" fill="#fbbf24" />
+        <rect x="20" y="13" width="2" height="7" fill="#ef4444" />
+        <rect x="24" y="13" width="2" height="7" fill="#b91c1c" />
+        <rect x="28" y="13" width="2" height="7" fill="#ef4444" />
+        <rect x="20" y="6" width="1.5" height="4" fill="#d6d3d1" />
+        <rect x="24" y="5" width="1.5" height="5" fill="#d6d3d1" />
+        <rect x="28" y="7" width="1.5" height="3" fill="#d6d3d1" />
+        <circle class="sf-spark" cx="24.5" cy="4" r="2.6" fill="#fde047" />
+        <circle class="sf-spark" cx="20.5" cy="5.5" r="2" fill="#fb923c" style="animation-delay:0.15s" />
       </svg>
 
       <!-- Tiny Floating Snow-Star Sparkles -->

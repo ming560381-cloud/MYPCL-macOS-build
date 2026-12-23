@@ -18,6 +18,7 @@ import {
 import { getSelectedInstance, store, updateConfig, type NavTab } from '../store';
 import { getPrestigeMeta } from '../achievements';
 import SnowOverlay from './SnowOverlay.vue';
+import SpringFestivalOverlay from './SpringFestivalOverlay.vue';
 
 const tabs: Array<{ id: NavTab; label: string; icon: any }> = [
   { id: 'launch', label: '启动', icon: Play },
@@ -60,14 +61,16 @@ const editingInstanceName = computed(() => {
 <template>
   <header
     data-tauri-drag-region
-    class="drag-region relative z-30 flex h-[54px] shrink-0 items-center justify-between overflow-hidden px-4"
+    class="drag-region relative z-30 flex h-[54px] shrink-0 items-center justify-between px-4"
     :class="[
       isMac ? 'pl-20' : '',
       isSubpage ? 'foil-flow text-white shadow-sm' : '',
+      store.seasonalEffect === 'spring' && !isSubpage ? 'overflow-visible' : 'overflow-hidden',
     ]"
     :style="isSubpage ? { background: 'var(--accent-grad, rgb(var(--accent-rgb)))' } : undefined"
   >
     <SnowOverlay v-if="store.snowEnabled" mode="header" :on-accent="isSubpage" />
+    <SpringFestivalOverlay v-else-if="store.seasonalEffect === 'spring' && !isSubpage" mode="header" />
     <!-- Subpage Back Header (版本设置 / 版本选择) -->
     <template v-if="isSubpage">
       <div data-tauri-drag-region class="relative z-10 flex items-center gap-2 min-w-0">

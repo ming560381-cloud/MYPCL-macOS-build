@@ -9,9 +9,10 @@ import {
   notify,
   refreshInstances,
   refreshOfflineSkin,
-  setSnowEnabled,
+  setSeasonalEffect,
   store,
   updateConfig,
+  type SeasonalEffect,
   type SettingsTab,
 } from '../store';
 import { checkForUpdates, installPendingUpdate, updateState } from '../updater';
@@ -953,23 +954,44 @@ async function saveRelays() {
             </span>
           </div>
 
-          <div class="flex items-center justify-between pt-1">
-            <div>
-              <div class="text-xs opacity-75">圣诞飘雪特效</div>
-              <div class="text-[11px] opacity-50">顶部积雪边缘、背景落雪与启动页圣诞装饰</div>
+          <!-- Mutually Exclusive Seasonal Effect Selector -->
+          <div class="space-y-2.5 pt-2 border-t border-slate-500/10">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <div class="text-xs font-medium opacity-80">节日限定特效</div>
+                <div class="text-[11px] opacity-50">
+                  圣诞与春节严格互斥，同一时间仅启用一种；运行游戏时自动暂停粒子渲染
+                </div>
+              </div>
+              <div class="inline-flex shrink-0 rounded-xl bg-slate-500/10 p-1 text-xs font-medium">
+                <button
+                  v-for="fx in ([
+                    { id: 'none', label: '关闭' },
+                    { id: 'christmas', label: '圣诞飘雪' },
+                    { id: 'spring', label: '春节限定' },
+                  ] as Array<{ id: SeasonalEffect; label: string }>)"
+                  :key="fx.id"
+                  type="button"
+                  class="rounded-lg px-3 py-1 transition"
+                  :class="
+                    store.seasonalEffect === fx.id
+                      ? fx.id === 'spring'
+                        ? 'bg-red-600 text-white shadow-sm'
+                        : 'bg-white dark:bg-slate-800 shadow-sm text-accent'
+                      : 'opacity-70 hover:opacity-100'
+                  "
+                  @click="setSeasonalEffect(fx.id)"
+                >
+                  {{ fx.label }}
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              class="relative h-6 w-11 rounded-full transition-colors duration-200"
-              :class="store.snowEnabled ? 'foil-flow' : 'bg-slate-400/35'"
-              :style="store.snowEnabled ? { background: 'var(--accent-grad, rgb(var(--accent-rgb)))' } : undefined"
-              @click="setSnowEnabled(!store.snowEnabled)"
+            <div
+              v-if="store.seasonalEffect === 'spring'"
+              class="rounded-lg border border-amber-500/25 bg-red-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200"
             >
-              <span
-                class="absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-200"
-                :class="store.snowEnabled ? 'translate-x-5' : 'translate-x-0'"
-              />
-            </button>
+              春节限定彩蛋：底边小绵羊<strong>左键</strong>飘爱心/红包，<strong>连点 3 下</strong>变 <code>jeb_</code> 彩虹羊，<strong>右键</strong>剪羊毛；点击角落鞭炮堆或年兽可将其吓跑！
+            </div>
           </div>
         </div>
       </template>
