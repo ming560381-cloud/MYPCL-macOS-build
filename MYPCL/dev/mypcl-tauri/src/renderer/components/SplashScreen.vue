@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped>
+<style>
 @keyframes splashLogoIn {
   0% {
     opacity: 0;

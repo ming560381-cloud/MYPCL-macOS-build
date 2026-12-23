@@ -420,8 +420,8 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <!-- Center Pixel Avatar + Account Selector -->
-      <div class="relative z-10 flex w-full flex-col items-center gap-4">
+      <!-- Center Pixel Avatar + Account Selector (z-30 so dropdown always sits above launch button) -->
+      <div class="relative z-30 flex w-full flex-col items-center gap-4">
         <div
           class="relative transition-all duration-300"
           :class="prestigeMeta ? 'foil-flow rounded-[14px] p-[3px] shadow-xl' : 'h-[78px] w-[78px] overflow-hidden rounded-[6px] shadow-[0_8px_22px_-8px_rgba(22,35,54,0.35)] ring-1 ring-black/5 dark:ring-white/10'"
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
           >
             <div
               v-if="showAccountMenu"
-              class="absolute left-0 right-0 top-12 z-30 rounded-xl border border-slate-500/15 bg-white/95 p-1.5 shadow-xl backdrop-blur-md dark:bg-slate-900/95"
+              class="absolute left-0 right-0 top-12 z-40 rounded-xl border border-slate-300/70 bg-white p-1.5 shadow-2xl dark:border-white/15 dark:bg-slate-900"
             >
               <div v-if="modeAccounts.length" class="max-h-40 space-y-0.5 overflow-y-auto">
                 <div
