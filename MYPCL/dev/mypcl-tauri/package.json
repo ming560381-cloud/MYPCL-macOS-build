@@ -1,6 +1,6 @@
 {
   "name": "mypcl-tauri",
-  "version": "1.0.19",
+  "version": "1.0.20",
   "private": true,
   "type": "module",
   "description": "MYPCL (Tauri 2) - Lightweight cross-platform Minecraft launcher",

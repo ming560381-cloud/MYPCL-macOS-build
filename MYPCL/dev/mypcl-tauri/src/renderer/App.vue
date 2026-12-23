@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, computed } from 'vue';
+import { onBeforeUnmount, onMounted, computed, ref } from 'vue';
 import { Crown, Sparkles } from 'lucide-vue-next';
 import TitleBar from './components/TitleBar.vue';
 import LogDrawer from './components/LogDrawer.vue';
 import SnowOverlay from './components/SnowOverlay.vue';
 import ChristmasDrowned from './components/ChristmasDrowned.vue';
 import PrestigeBackdrop from './components/PrestigeBackdrop.vue';
+import SplashScreen from './components/SplashScreen.vue';
 import LaunchView from './views/LaunchView.vue';
 import DownloadView from './views/DownloadView.vue';
 import MultiplayerView from './views/MultiplayerView.vue';
@@ -42,6 +43,7 @@ const currentView = computed(() => {
 });
 
 const currentReveal = computed(() => achState.revealQueue[0] ?? null);
+const showSplash = ref(true);
 let achTimer: number | null = null;
 
 function equipCurrentReveal() {
@@ -93,11 +95,11 @@ onBeforeUnmount(() => {
     >
       <transition name="page" mode="out-in">
         <component v-if="store.ready" :is="currentView" :key="store.activeTab" />
-        <div v-else class="flex h-full items-center justify-center text-sm opacity-60">
-          正在初始化 MYPCL...
-        </div>
+        <div v-else class="h-full" />
       </transition>
     </main>
+
+    <SplashScreen v-if="showSplash" :ready="store.ready" @done="showSplash = false" />
 
     <LogDrawer />
 
