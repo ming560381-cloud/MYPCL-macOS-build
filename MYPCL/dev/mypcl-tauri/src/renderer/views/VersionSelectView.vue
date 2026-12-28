@@ -8,6 +8,7 @@ import {
   Trash2,
 } from 'lucide-vue-next';
 import type { LocalInstanceInfo, SavedGameDir } from '@shared/types';
+import InstanceIcon from '../components/InstanceIcon.vue';
 import { notify, refreshInstances, store, updateConfig } from '../store';
 
 interface FolderItem {
@@ -89,6 +90,23 @@ const moddedVersions = computed(() =>
 const invalidVersions = computed(() =>
   store.instances.filter((i) => !i.isValid)
 );
+
+function loaderBadgeClass(type: string): string {
+  switch (type) {
+    case 'forge':
+      return 'bg-slate-700/15 text-slate-700 dark:bg-slate-300/15 dark:text-slate-200';
+    case 'neoforge':
+      return 'bg-orange-500/15 text-orange-700 dark:text-orange-300';
+    case 'fabric':
+      return 'bg-amber-700/15 text-amber-800 dark:bg-amber-200/15 dark:text-amber-200';
+    case 'quilt':
+      return 'bg-purple-500/15 text-purple-700 dark:text-purple-300';
+    case 'optifine':
+      return 'bg-rose-500/15 text-rose-700 dark:text-rose-300';
+    default:
+      return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+  }
+}
 
 function loaderLabel(type: string): string {
   const map: Record<string, string> = {
@@ -338,18 +356,17 @@ onMounted(async () => {
               "
               @click="pickInstance(inst)"
             >
-              <svg viewBox="0 0 16 16" class="h-9 w-9 shrink-0 drop-shadow-sm" shape-rendering="crispEdges">
-                <polygon points="8,1 15,4.5 8,8 1,4.5" fill="#70b237" />
-                <polygon points="8,1 15,4.5 12,6 5,2.5" fill="#82c941" />
-                <polygon points="1,4.5 8,8 8,15 1,11.5" fill="#7a5230" />
-                <polygon points="1,4.5 8,8 8,10 1,6.5" fill="#5d992c" />
-                <polygon points="8,8 15,4.5 15,11.5 8,15" fill="#5f3f24" />
-                <polygon points="8,8 15,4.5 15,6.5 8,10" fill="#4b7c22" />
-              </svg>
+              <InstanceIcon :loader-type="inst.loaderType" size="md" />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-[14px] font-medium">{{ inst.name }}</div>
-                <div class="text-[11.5px] opacity-60">
-                  {{ loaderLabel(inst.loaderType) }} {{ inst.minecraftVersion }}
+                <div class="mt-0.5 flex items-center gap-1.5 text-[11.5px]">
+                  <span
+                    class="rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none"
+                    :class="loaderBadgeClass(inst.loaderType)"
+                  >
+                    {{ loaderLabel(inst.loaderType) }}
+                  </span>
+                  <span class="opacity-60">{{ inst.minecraftVersion }}</span>
                 </div>
               </div>
               <span
@@ -392,16 +409,20 @@ onMounted(async () => {
               "
               @click="pickInstance(inst)"
             >
-              <svg viewBox="0 0 16 16" class="h-9 w-9 shrink-0 drop-shadow-sm" shape-rendering="crispEdges">
-                <polygon points="8,1 15,4.5 8,8 1,4.5" fill="#60a5fa" />
-                <polygon points="1,4.5 8,8 8,15 1,11.5" fill="#2563eb" />
-                <polygon points="8,8 15,4.5 15,11.5 8,15" fill="#1e40af" />
-              </svg>
+              <InstanceIcon :loader-type="inst.loaderType" size="md" />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-[14px] font-medium">{{ inst.name }}</div>
-                <div class="text-[11.5px] opacity-60">
-                  {{ loaderLabel(inst.loaderType) }} {{ inst.minecraftVersion }}
-                  <span v-if="inst.loaderVersion"> · {{ inst.loaderVersion }}</span>
+                <div class="mt-0.5 flex items-center gap-1.5 text-[11.5px]">
+                  <span
+                    class="rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none"
+                    :class="loaderBadgeClass(inst.loaderType)"
+                  >
+                    {{ loaderLabel(inst.loaderType) }}
+                  </span>
+                  <span class="opacity-60">
+                    {{ inst.minecraftVersion }}
+                    <span v-if="inst.loaderVersion"> · {{ inst.loaderVersion }}</span>
+                  </span>
                 </div>
               </div>
               <span

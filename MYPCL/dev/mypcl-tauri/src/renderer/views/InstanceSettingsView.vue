@@ -26,6 +26,7 @@ import {
   refreshInstances,
   store,
 } from '../store';
+import InstanceIcon from '../components/InstanceIcon.vue';
 
 type Section = 'overview' | 'settings' | 'mods' | 'export';
 
@@ -425,52 +426,12 @@ onMounted(() => {
           class="flex items-center justify-between rounded-xl border border-white/85 bg-white/90 px-5 py-4 shadow-sm dark:border-white/10 dark:bg-slate-900/70"
         >
           <div class="flex items-center gap-4 min-w-0">
-            <!-- Pixel Block Icon -->
-            <div class="flex h-11 w-11 shrink-0 items-center justify-center">
-              <svg
-                v-if="effectiveIcon === 'grass'"
-                viewBox="0 0 16 16"
-                class="h-10 w-10 drop-shadow-sm"
-                shape-rendering="crispEdges"
-              >
-                <polygon points="8,1 15,4.5 8,8 1,4.5" fill="#70b237" />
-                <polygon points="8,1 15,4.5 12,6 5,2.5" fill="#82c941" />
-                <polygon points="1,4.5 8,8 8,15 1,11.5" fill="#7a5230" />
-                <polygon points="1,4.5 8,8 8,10 1,6.5" fill="#5d992c" />
-                <polygon points="8,8 15,4.5 15,11.5 8,15" fill="#5f3f24" />
-                <polygon points="8,8 15,4.5 15,6.5 8,10" fill="#4b7c22" />
-              </svg>
-              <svg
-                v-else-if="effectiveIcon === 'diamond'"
-                viewBox="0 0 16 16"
-                class="h-10 w-10 drop-shadow-sm"
-                shape-rendering="crispEdges"
-              >
-                <polygon points="8,1 15,4.5 8,8 1,4.5" fill="#67e8f9" />
-                <polygon points="1,4.5 8,8 8,15 1,11.5" fill="#06b6d4" />
-                <polygon points="8,8 15,4.5 15,11.5 8,15" fill="#0e7490" />
-              </svg>
-              <svg
-                v-else-if="effectiveIcon === 'anvil'"
-                viewBox="0 0 16 16"
-                class="h-10 w-10 drop-shadow-sm"
-                shape-rendering="crispEdges"
-              >
-                <polygon points="8,1 15,4.5 8,8 1,4.5" fill="#94a3b8" />
-                <polygon points="1,4.5 8,8 8,15 1,11.5" fill="#64748b" />
-                <polygon points="8,8 15,4.5 15,11.5 8,15" fill="#334155" />
-              </svg>
-              <svg
-                v-else
-                viewBox="0 0 16 16"
-                class="h-10 w-10 drop-shadow-sm"
-                shape-rendering="crispEdges"
-              >
-                <polygon points="8,1 15,4.5 8,8 1,4.5" fill="#60a5fa" />
-                <polygon points="1,4.5 8,8 8,15 1,11.5" fill="#2563eb" />
-                <polygon points="8,8 15,4.5 15,11.5 8,15" fill="#1e40af" />
-              </svg>
-            </div>
+            <!-- Crisp Version / Loader Icon -->
+            <InstanceIcon
+              :loader-type="instance.loaderType"
+              :override-icon="meta.icon"
+              size="lg"
+            />
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <span class="truncate text-[16px] font-semibold">{{ instance.name }}</span>
